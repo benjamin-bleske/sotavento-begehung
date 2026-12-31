@@ -60,8 +60,13 @@
   #pace,#pace-open{display:none !important}
   /* time line of the walk: drag to go forwards or back */
   #leiste{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:max(22px,env(safe-area-inset-bottom));width:min(680px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.82);box-shadow:0 2px 10px rgba(0,0,0,.3);color:#111;font-size:13px}
-  #leiste[hidden]{display:none}
-  body.small:has(#leiste:not([hidden])) #stick{bottom:max(86px,calc(env(safe-area-inset-bottom) + 70px))}
+  #leiste[hidden],body:not(.zeit) #leiste{display:none}
+  /* the timeline is folded away behind a button, like the menu; the button only shows while a route is on */
+  #zeit-open{display:none;position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:max(22px,env(safe-area-inset-bottom));width:44px;height:44px;margin:0;padding:0;font-size:20px;border:0;border-radius:12px;background:rgba(255,255,255,.93);box-shadow:0 2px 10px rgba(0,0,0,.3);color:#111;cursor:pointer}
+  #leiste:not([hidden]) ~ #zeit-open{display:block}
+  body.small:not(.zeit) #zeit-open{bottom:max(46px,env(safe-area-inset-bottom))}      /* clear of the credits line */
+  body.zeit #zeit-open{bottom:calc(max(22px,env(safe-area-inset-bottom)) + 58px)}
+  body.small.zeit:has(#leiste:not([hidden])) #stick{bottom:max(86px,calc(env(safe-area-inset-bottom) + 70px))}
   #leiste button{margin:0;padding:6px 11px;font-size:14px}
   #l-zeit{flex:1;min-width:0;margin:0}
   #hell{position:fixed;inset:0;z-index:5;background:#d8c2a0;opacity:0;pointer-events:none}
@@ -76,6 +81,7 @@
 <div id="kino" hidden><video id="kino-video" controls playsinline></video><button id="kino-zu" aria-label="Video schließen">✕</button></div>
 <div id="hell"></div>
 <div id="leiste" hidden><button id="l-play" aria-label="Pause oder weiter">⏸</button><input type="range" id="l-zeit" min="0" max="1" step="0.1" aria-label="Zeitstrahl"><span id="l-text"></span></div>
+<button id="zeit-open" aria-label="Zeitstrahl" aria-expanded="false">⏱</button>
 <div id="stick"><div id="knob"></div></div>
 <div id="panel">
   <h1>Montañeta de los Verodes</h1>
@@ -848,6 +854,7 @@ const fold = open => { document.body.classList.toggle("open", open); $("menu").t
 const small = () => document.body.classList.contains("small");
 const knopf = () => $("menu").textContent = (small() ? document.body.classList.contains("open") : !document.body.classList.contains("weg")) ? "✕" : "☰";
 const gui = () => { if (small()) return fold(!document.body.classList.contains("open")); document.body.classList.toggle("weg"); knopf(); };
+$("zeit-open").onclick = () => { const open = document.body.classList.toggle("zeit"); $("zeit-open").textContent = open ? "✕" : "⏱"; $("zeit-open").setAttribute("aria-expanded", open); };
 $("menu").onclick = gui; knopf(); addEventListener("resize", () => setTimeout(knopf));
 addEventListener("keydown", e => { if (e.code === "KeyH" && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(e.target.tagName)) gui(); });
 renderer.domElement.addEventListener("pointerdown", () => fold(false));
