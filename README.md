@@ -1,7 +1,6 @@
-# Montaña El Sotavento – Begehung
+# Montañeta de los Verodes – Begehung
 
-Gaussian-Splat-Begehung als statische Seite.
+3D-Ansicht des Gipfels auf Fuerteventura mit Route, Modellen und Antragsszene, am Rechner und am Handy: <https://benjamin-bleske.github.io/sotavento-begehung/>
 
-- Gelände: © Instituto Geográfico Nacional (LiDAR PNOA 2023, MDT05), CC BY 4.0
-- Luftbild: © GRAFCAN, Gobierno de Canarias
-- Darstellung: three.js und Spark (Lizenzen in `vendor/`)
+Gelände: © Instituto Geográfico Nacional (LiDAR PNOA 2023, MDT05, CC BY 4.0) · Luftbild: © GRAFCAN, Gobierno de Canarias ·
+three.js und Spark: MIT (Lizenzen in `vendor/`).

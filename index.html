@@ -2,10 +2,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Montaña El Sotavento – Begehung</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
+<title>Montañeta de los Verodes – Gelände und Splat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#9db4d6;font:14px/1.4 -apple-system,system-ui,sans-serif}
   canvas{display:block}
@@ -18,41 +17,115 @@
   .head{margin:8px 0 0;font-size:11px;font-weight:600;color:#666;text-transform:uppercase}
   #panel p{margin:8px 0 0;color:#555;font-size:12px}
   #src{position:fixed;right:8px;bottom:6px;font-size:11px;color:#111;background:rgba(255,255,255,.7);padding:2px 6px;border-radius:4px}
-  #hud{position:fixed;left:12px;top:12px;background:rgba(20,22,28,.62);color:#fff;border-radius:10px;padding:8px 12px;font-size:13px}
-  #hud button{margin:6px 6px 0 0}
-  #hud label{display:inline-flex;margin:6px 10px 0 0;gap:5px}
-  canvas{touch-action:none}
-  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  #hud{top:max(10px,env(safe-area-inset-top));left:10px}
-  #hud button{font-size:15px;padding:9px 14px}
-  #stick{position:fixed;left:max(20px,env(safe-area-inset-left));bottom:max(44px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:rgba(20,22,28,.3);border:2px solid rgba(255,255,255,.6);touch-action:none}
-  #knob{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85)}
-  #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(20,22,28,.7);color:#fff;padding:10px 18px;border-radius:20px}
-  #src{font-size:9px;max-width:92%;background:rgba(255,255,255,.55)}
+  #pace-open{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:max(26px,env(safe-area-inset-bottom));margin:0;padding:8px 16px;font-size:15px;border:0;border-radius:14px;background:rgba(255,255,255,.93);box-shadow:0 2px 10px rgba(0,0,0,.3);color:#111}
+  #pace-open[hidden]{display:none}
+  body.small #pace-open{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;bottom:max(175px,env(safe-area-inset-bottom))}
+  body.small #pace{flex-wrap:wrap;justify-content:flex-end;max-width:min(330px,calc(100vw - 20px))}
+  #kino{position:fixed;inset:0;z-index:10;background:#000}
+  #kino[hidden]{display:none}
+  #kino video{width:100%;height:100%;object-fit:contain}
+  #kino button{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:44px;height:44px;font-size:20px;border:0;border-radius:22px;background:rgba(255,255,255,.85);color:#111}
+  body.film #pace-open,
+  /* during the proposal nothing but the picture */
+  body.film #panel,body.film #menu,body.film #stick,body.film #pace,body.film #tilt{display:none !important}
+  /* big screens: the same button clears the whole GUI away (or key H) */
+  body:not(.small) #menu{display:block;position:fixed;z-index:3;left:12px;top:12px;width:38px;height:38px;margin:0;padding:0;font-size:19px;border:0;border-radius:10px;background:rgba(255,255,255,.93);box-shadow:0 2px 10px rgba(0,0,0,.3);color:#111;cursor:pointer}
+  body:not(.small) #panel{top:58px;max-height:calc(100% - 94px)}
+  body:not(.small).weg #panel,body:not(.small).weg #pace,body:not(.small).weg #pace-open{display:none !important}
+  body:not(.small).weg #menu{opacity:.6}
+  /* phones: the menu is folded away behind a button, walking with a thumb stick */
+  #menu,#stick,#tilt{display:none}
+  #pace{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:max(26px,env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:14px;background:rgba(255,255,255,.93);box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap}
+  #pace[hidden]{display:none}
+  #pace button{margin:0;padding:8px 13px;font-size:15px}
+  #pace button[aria-pressed=true]{background:#1d6fe0;border-color:#1d6fe0;color:#fff}
+  body.small #pace{left:auto;right:max(10px,env(safe-area-inset-right));transform:none;bottom:max(175px,env(safe-area-inset-bottom))}
+  body.small #tilt{display:block;position:fixed;z-index:3;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));height:44px;margin:0;padding:0 16px;font-size:16px;border:0;border-radius:12px;background:rgba(255,255,255,.93);box-shadow:0 2px 10px rgba(0,0,0,.3);color:#111}
+  body.small #tilt[aria-pressed="true"]{background:#1d6fe0;color:#fff}
+  body.small #route-edit{display:none}
+  body.small{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  body.small #menu{display:block;position:fixed;z-index:3;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:44px;height:44px;margin:0;font-size:22px;border:0;border-radius:12px;background:rgba(255,255,255,.93);box-shadow:0 2px 10px rgba(0,0,0,.3);color:#111}
+  body.small #panel{display:none;top:calc(max(10px,env(safe-area-inset-top)) + 52px);left:10px;width:min(300px,calc(100vw - 48px));max-height:calc(100dvh - 130px);z-index:2}
+  body.small.open #panel{display:block}
+  body.small #panel label{margin:10px 0}
+  body.small #panel label[hidden]{display:none}
+  body.small #panel input[type=checkbox]{width:20px;height:20px}
+  body.small #panel button{padding:9px 12px;font-size:15px}
+  body.small #panel p{display:none}
+  body.small #stick{display:block;position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(40px,env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;background:rgba(20,22,28,.3);border:2px solid rgba(255,255,255,.6);touch-action:none}
+  body.small.open #stick{display:none}
+  #knob{position:absolute;left:32px;top:32px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.85);pointer-events:none}
+  body.small #src{font-size:8px;max-width:94%;right:4px;bottom:2px}
+  /* no control bar on the route (user's wish); the buttons stay in the page, the time-mark page uses them */
+  #pace,#pace-open{display:none !important}
+  /* time line of the walk: drag to go forwards or back */
+  #leiste{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:max(22px,env(safe-area-inset-bottom));width:min(680px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.82);box-shadow:0 2px 10px rgba(0,0,0,.3);color:#111;font-size:13px}
+  #leiste[hidden]{display:none}
+  body.small:has(#leiste:not([hidden])) #stick{bottom:max(86px,calc(env(safe-area-inset-bottom) + 70px))}
+  #leiste button{margin:0;padding:6px 11px;font-size:14px}
+  #l-zeit{flex:1;min-width:0;margin:0}
+  #hell{position:fixed;inset:0;z-index:5;background:#d8c2a0;opacity:0;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
-<div id="hud">
-  <div id="hint">Kreis: gehen · wischen: umsehen</div>
-  <div><button data-go="mitte">Zwischen die Steinhaufen</button></div>
-</div>
-<div id="hidden" hidden><input type="checkbox" class="part" id="c-ferne_neu" checked><small id="l-ferne_neu"></small><input type="checkbox" id="c-path"><input type="checkbox" id="c-terrain" checked><input type="range" id="off" min="0" max="3" step="0.1" value="0.1"><span id="v-off"></span>
-<input type="checkbox" class="part" id="c-weg" checked hidden><small id="l-weg" hidden></small><input type="checkbox" class="part" id="c-eins" checked hidden><small id="l-eins" hidden></small><input type="checkbox" class="part" id="c-gipfel" checked hidden><small id="l-gipfel" hidden></small><input type="checkbox" class="part" id="c-zusammenbau" checked hidden><small id="l-zusammenbau" hidden></small></div>
+<button id="menu" aria-label="Menü">☰</button>
+<button id="tilt" aria-pressed="false">Neigen</button>
+<div id="pace" hidden><button data-pace="1" aria-pressed="true">1×</button><button data-pace="4" aria-pressed="false">4×</button><button data-pace="10" aria-pressed="false">10×</button><button data-hop="-10" aria-label="10 m zurück">« 10 m</button><button data-hop="10" aria-label="10 m vor">10 m »</button><button id="pace-stop">⏸ Pause</button><button id="pace-new">⟲ Von vorn</button><button id="pace-min" aria-label="Leiste einklappen">▾</button></div>
+<button id="pace-open" hidden></button>
+<div id="kino" hidden><video id="kino-video" controls playsinline></video><button id="kino-zu" aria-label="Video schließen">✕</button></div>
+<div id="hell"></div>
+<div id="leiste" hidden><button id="l-play" aria-label="Pause oder weiter">⏸</button><input type="range" id="l-zeit" min="0" max="1" step="0.1" aria-label="Zeitstrahl"><span id="l-text"></span></div>
 <div id="stick"><div id="knob"></div></div>
-<div id="load">Lädt …</div>
+<div id="panel">
+  <h1>Montañeta de los Verodes</h1>
+  <label><input type="checkbox" id="c-terrain" checked> Gelände mit Luftbild</label>
+  <div class="head">Splat-Ebenen</div>
+  <label><input type="checkbox" class="part" id="c-eins" checked> Die „1“ aus Steinen <small id="l-eins"></small></label>
+  <div class="head">Aus Blender <small id="l-blender"></small></div>
+  <label><input type="checkbox" class="part" id="c-weg" checked> Weg mit Steinreihen <small id="l-weg"></small></label>
+  <label><input type="checkbox" class="blend" id="c-auto" checked> Seat Arona</label>
+  <label><input type="checkbox" class="blend" id="c-hotel" checked> Hotel</label>
+  <label><input type="checkbox" class="blend" id="c-gipfel" checked> Übriger Gipfel <small id="l-gipfel"></small></label>
+  <label><input type="checkbox" class="blend" id="c-breit" checked> Verbreiterter Weg (20 m je Seite)</label>
+  <label><input type="checkbox" class="blend" id="c-busch" checked> Büsche</label>
+  <label><input type="checkbox" class="blend" id="c-hang" checked> Boden am Hang</label>
+  <label><input type="checkbox" class="blend" id="c-haufen" checked> Steinhaufen <small id="l-haufen2"></small></label>
+  <label><input type="checkbox" class="blend" id="c-huf" checked> Hufeisen (mit Rückseite) <small id="l-huf"></small></label>
+  <div class="head">Sonstiges</div>
+  <label><input type="checkbox" id="c-pano" checked> 360°-Panorama hinter dem Gelände</label>
+  <label><input type="checkbox" id="c-antrag" checked> Antrag am Ende der Route</label>
+  <label><input type="checkbox" id="c-brocken" checked> Große Steine am Weg</label>
+  <div><button id="video" hidden>▶ Video vom Antrag</button></div>
+  <div><button id="tour" hidden>Route abgehen</button><button onclick="location.href='schneekugel.html'">Schneekugel</button></div>
+  <div style="margin-top:8px">Gelände absenken: <span id="v-off"></span></div>
+  <input type="range" id="off" min="0" max="3" step="0.1" value="0.1">
+  <div><button data-view="mitte">29. August 2026</button><button data-view="start">Gemerkte Ansicht</button><button data-view="haufen">Haufen 1</button><button data-view="haufen2">Haufen 2</button><button data-view="huf">Hufeisen</button><button data-view="eins">Die 1</button><button data-view="weg">Steinweg</button><button data-view="ueber">Übersicht</button><button data-view="oben">Von oben</button><button data-view="auto">Seat</button></div>
+  <p>WASD: bewegen (mit Shift schnell) · Ziehen: drehen · Rechtsziehen: verschieben · Scrollen: zoomen · Doppelklick: neuer Drehpunkt</p>
+</div>
 <div id="src">Gelände: © Instituto Geográfico Nacional (LiDAR PNOA 2023 und MDT05, CC BY 4.0) · Luftbild: © GRAFCAN, Gobierno de Canarias</div>
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { SparkRenderer, SplatMesh } from "./vendor/spark.module.min.js";
+import { tilt, heading } from "./kippen.js";
+import { antrag, MEET } from "./antrag.js?v=11";
+import { blicke } from "./data/blicke.js?v=6";
 
 const $ = id => document.getElementById(id);
+function ramp(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+// phones get the folded menu and the light data in data/m/ (blender/handy_daten.py); ?m=1 or ?m=0 forces it
+const Q = new URLSearchParams(location.search);
+const mobile = false;                       // the public page always carries the full content
+const phone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 900;
+const DIR = mobile ? "data/m/" : "data/";
+document.body.classList.toggle("small", phone || innerWidth < 700);
+if (mobile) for (const id of ["c-breit", "c-busch", "c-hang"]) $(id).parentElement.hidden = true;   // not in the light model
 const renderer = new THREE.WebGLRenderer({ antialias: false });
-const touch = matchMedia("(pointer: coarse)").matches;
-renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.25 : 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.25 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
 document.body.appendChild(renderer.domElement);
+renderer.shadowMap.enabled = true;       // only the couple's shadow uses it (antrag.js)
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9db4d6);
 const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.2, 20000);
@@ -60,13 +133,13 @@ scene.add(new SparkRenderer({ renderer }));
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
-if (!touch) document.getElementById("hint").textContent = "W A S D: gehen · Maus ziehen: umsehen";
 const meta = await (await fetch("data/meta.json", { cache: "no-store" })).json();
 const ver = `?v=${meta.version}`;   // new data gets a new address, so the browser cache cannot serve old files
 const [cx, cy, cz] = meta.cairn;
 
 // ---- terrain: three height grids with aerial photos; x east, y up, z south
 const terrain = new THREE.Group(); scene.add(terrain);
+let model = null, modelBase = 0;
 async function grid(name, hole, skirt) {
   const L = meta.layers[name], n = L.n, H = new Float32Array(await (await fetch(`data/${name}.bin${ver}`)).arrayBuffer());
   const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), step = L.size / (n - 1);
@@ -103,103 +176,751 @@ async function grid(name, hole, skirt) {
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(P), 3));
   g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(U), 2));
   g.setIndex(idx);
-  const t = await new THREE.TextureLoader().loadAsync(`data/${name}.jpg${ver}`);
+  const t = await new THREE.TextureLoader().loadAsync(`${DIR}${name}${phone && name !== "near" ? "_s" : ""}.jpg${ver}`);
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }));
+  mesh.name = name;
   terrain.add(mesh);
 }
 await Promise.all([grid("near", null, true), grid("mid", meta.layers.near, true), grid("far", meta.layers.mid)]);
 
 // ---- splats (loaded on first use)
-const splats = {}, loading = [];
+const splats = {}, SINK = { eins: .14, huf: 0 };      // metres the layer is set down
 function splat(name) {
   if (!splats[name]) {
     $("l-" + name).textContent = "lädt …";
-    const m = new SplatMesh({ url: `data/${name}.splat${ver}`, extSplats: true, onLoad: () => $("l-" + name).textContent = "" });
-    loading.push(m.initialized);
+    const m = new SplatMesh({ url: `${DIR}${name}.splat${ver}`, extSplats: true, onLoad: () => $("l-" + name).textContent = "" });
     m.initialized.catch(e => { $("l-" + name).textContent = "Fehler"; console.error(e); });
+    if (name === "eins") m.position.y = -SINK.eins;
     scene.add(m); splats[name] = m;
   }
   return splats[name];
 }
 for (const box of document.querySelectorAll("input.part")) {
   const name = box.id.slice(2);
-  box.onchange = () => { if (box.checked) splat(name).visible = true; else if (splats[name]) splats[name].visible = false; };
-  if (box.checked) splat(name);
+  box.onchange = () => { if (box.checked) splat(name).visible = true; else if (splats[name]) splats[name].visible = false; if (name === "weg") showModel(); };   // the path also has modelled stones
+  if (name === "weg") box.onchange = showModel; else if (box.checked) splat(name);      // the path is modelled only (31.12.2026)
 }
 
-const path = new THREE.Line(new THREE.BufferGeometry().setFromPoints(meta.path.map(p => new THREE.Vector3(...p))),
-  new THREE.LineBasicMaterial({ color: 0xff8800, depthTest: false }));
-path.visible = false; scene.add(path);
-$("c-terrain").onchange = e => terrain.visible = e.target.checked;
-$("c-path").onchange = e => path.visible = e.target.checked;
-const off = () => { terrain.position.y = -$("off").value; $("v-off").textContent = (+$("off").value).toFixed(1).replace(".", ",") + " m"; };
+// distant view: one full turn of the video, rendered to a sphere with the georeferenced camera directions
+const sky = scene.background; let pano;
+// With the panorama on, the draped aerial photo gives way to the picture: flat land far away, the hotels north-east
+// (they would lie flat on the ground) and the one below the summit to the south. Hills keep their shape, and every
+// border is soft, so no edge of the model shows against the picture.
+const photoFade = { value: 1 };
+function fadeToPhoto(mat, zero) {
+  if (mat.userData.fade) return;
+  mat.userData.fade = true;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uPhoto = photoFade; sh.uniforms.uZero = { value: zero };
+    sh.vertexShader = "varying vec3 vPos;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vPos = position;");
+    sh.fragmentShader = "uniform float uPhoto;\nuniform float uZero;\nvarying vec3 vPos;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
+      float t = degrees(atan(vPos.z, vPos.x)), r = length(vPos.xz), h = vPos.y + uZero;
+      float low = 1.0 - smoothstep(38.0, 62.0, h);
+      float north = smoothstep(-70.0, -60.0, t) * (1.0 - smoothstep(-14.0, -6.0, t)) * smoothstep(860.0, 960.0, r) * low;
+      // the flat resort far in the north-east stays in the terrain, only softened so it does not stand out
+      #ifdef USE_MAP
+      if (uPhoto * north > 0.01) gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(texture2D(map, vMapUv, 6.0)).rgb, 0.85 * north);
+      #endif`);
+  };
+  mat.needsUpdate = true;
+}
+// the last 10 m of the surveyed ground before the cut at the coast, and before its outer rim, fade out
+const RAND = 10;
+function randFeld(name) {                    // metres from each grid point to the sea or to the rim of the outer grid
+  const m = terrain.getObjectByName(name), L = meta.layers[name], n = L.n, step = L.size / (n - 1), p = m.geometry.attributes.position, d = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) { const r = i / n | 0, c = i % n; d[i] = p.getY(i) <= 1.5 || name === "far" && (!r || !c || r === n - 1 || c === n - 1) ? 0 : 1e9; }
+  const near = (i, j, w) => { if (d[j] + w < d[i]) d[i] = d[j] + w; }, q = step * Math.SQRT2;
+  for (let r = 1; r < n; r++) for (let c = 1; c < n - 1; c++) { const i = r * n + c; near(i, i - 1, step); near(i, i - n, step); near(i, i - n - 1, q); near(i, i - n + 1, q); }
+  for (let r = n - 2; r >= 0; r--) for (let c = n - 2; c > 0; c--) { const i = r * n + c; near(i, i + 1, step); near(i, i + n, step); near(i, i + n + 1, q); near(i, i + n - 1, q); }
+  return (x, z) => { const u = Math.round((x - L.west) / step), v = Math.round((z + L.south + L.size) / step); return d[Math.min(n - 1, Math.max(0, v)) * n + Math.min(n - 1, Math.max(0, u))]; };
+}
+function randWeich(mesh, field, on) {
+  const g = mesh.geometry;
+  if (!g.userData.rand) {
+    const p = g.attributes.position, col = new Float32Array(p.count * 4).fill(1);
+    for (let i = 0; i < p.count; i++) col[i * 4 + 3] = ramp(0, RAND, field(p.getX(i), p.getZ(i)));
+    g.setAttribute("color", g.userData.rand = new THREE.BufferAttribute(col, 4));
+  }
+  const m = mesh.material;
+  if (m.vertexColors !== on) { m.vertexColors = m.transparent = on; m.needsUpdate = true; }
+  mesh.renderOrder = on ? -1 : 0;           // before everything else that is see-through
+}
+let felder = null;
+// within 100 m of the coast (and of the outer rim) the sand turns into the colour of the beach in the panorama
+function strandTon(field) {
+  const n = 601, L = meta.layers.far, data = new Uint8Array(n * n);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) data[r * n + c] = 255 * (1 - ramp(5, 100, field(L.west + c / (n - 1) * L.size, -L.south - L.size + r / (n - 1) * L.size)));
+  const tex = new THREE.DataTexture(data, n, n, THREE.RedFormat); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  const uni = { uStrand: { value: tex }, uStrandBox: { value: new THREE.Vector4(L.west, -L.south - L.size, L.size, L.size) } };
+  for (const name of ["near", "mid", "far"]) {
+    const mat = terrain.getObjectByName(name).material, before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+    mat.onBeforeCompile = (sh, renderer) => {
+      before.call(mat, sh, renderer); Object.assign(sh.uniforms, uni);
+      sh.vertexShader = "varying vec2 stXZ;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n stXZ = position.xz;");
+      const end = sh.fragmentShader.lastIndexOf("}");
+      sh.fragmentShader = "uniform sampler2D uStrand;\nuniform vec4 uStrandBox;\nvarying vec2 stXZ;\n" + sh.fragmentShader.slice(0, end) + `
+        { float k = texture2D(uStrand, (stXZ - uStrandBox.xy) / uStrandBox.zw).r; vec3 c = gl_FragColor.rgb;
+          float sand = smoothstep(-0.02, 0.05, c.r - c.b) * smoothstep(0.22, 0.4, dot(c, vec3(0.3, 0.6, 0.1)));      // not the sea, not plants, not asphalt
+          vec3 strand = vec3(0.800, 0.718, 0.627) * clamp(mix(1.0, dot(c, vec3(0.3, 0.6, 0.1)) / 0.66, 0.5), 0.82, 1.12);
+          gl_FragColor.rgb = mix(c, strand, 0.9 * k * sand); }\n}`;
+    };
+    mat.customProgramCacheKey = () => "strand" + key; mat.needsUpdate = true;
+  }
+}
+// the flat sea of the terrain grids is left out as well, the picture shows the real one
+function seaShown(on) {
+  photoFade.value = on ? 0 : 1;
+  for (const m of [terrain.getObjectByName("mid"), terrain.getObjectByName("far"), model?.getObjectByName("Gelaende_mid")]) {
+    if (!m) continue;
+    const g = m.geometry, all = g.userData.all ||= g.index, p = g.attributes.position, zero = m.parent === terrain ? 0 : modelBase;
+    fadeToPhoto(m.material, zero);
+    if (!on && !g.userData.cut) {
+      const keep = [];
+      for (let i = 0; i < all.count; i += 3) { const a = all.getX(i), b = all.getX(i + 1), c = all.getX(i + 2); if (Math.max(p.getY(a), p.getY(b), p.getY(c)) + zero > 1.5) keep.push(a, b, c); }
+      g.userData.cut = new THREE.BufferAttribute(new Uint32Array(keep), 1);
+    }
+    g.setIndex(on ? all : g.userData.cut);
+    if (!felder) { felder = { mid: randFeld("mid"), far: randFeld("far") }; strandTon(felder.far); }
+    if (!g.attributes.color || g.userData.rand) randWeich(m, felder[m.name] || felder.mid, !on);
+  }
+}
+let waves;               // moving sea in the picture (data/wellen.js)
+$("c-pano").onchange = () => {
+  if ($("c-pano").checked) (waves ||= import(`./data/wellen.js${ver}&w=2`).then(m => m.wellen({ THREE, scene, DIR, mobile, ver: `${ver}&w=2` }))).then(w => w.visible = $("c-pano").checked).catch(e => console.error("Wellen:", e));
+  else waves?.then(w => w.visible = false).catch(() => {});
+  if ($("c-pano").checked) {
+    pano ||= new THREE.TextureLoader().load(`${DIR}panorama.jpg${ver}&p=38`, t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; });
+    scene.background = pano;
+    pano.mapping = THREE.EquirectangularReflectionMapping; pano.colorSpace = THREE.SRGBColorSpace;
+  } else scene.background = sky;
+  seaShown(!$("c-pano").checked);
+};
+$("c-pano").onchange();
+const off = () => { terrain.position.y = -$("off").value; if (model) model.position.y = modelBase - $("off").value; $("v-off").textContent = (+$("off").value).toFixed(1).replace(".", ",") + " m"; };
 $("off").oninput = off; off();
 
-// ---- walking: eye height above the surveyed ground, mouse looks around, WASD or arrows walk
-controls.dispose();
-const EYE = 1.6, near = meta.layers.near, H = new Float32Array(await (await fetch(`data/near.bin${ver}`)).arrayBuffer());
-function ground(x, z) {   // x east, z south
-  const n = near.n, step = near.size / (n - 1), c = Math.min(n - 1.001, Math.max(0, (x - near.west) / step)), r = Math.min(n - 1.001, Math.max(0, (z + near.south + near.size) / step));
-  const i = Math.floor(c), j = Math.floor(r), a = c - i, b = r - j, h = (u, v) => H[v * n + u];
+// ---- Blender parts (slim export from blender/web_export.py, loaded on first use). The widened
+// route brings its own near/mid ground (lowered under the stones), so the web ground hides then
+// what the car mirrors: bright hazy sky, a sharp horizon with dunes and sea, sand below, the sun
+let env = null;
+function surroundings() {
+  if (env) return env;
+  const c = Object.assign(document.createElement("canvas"), { width: 1024, height: 512 }), x = c.getContext("2d");
+  const sky = x.createLinearGradient(0, 0, 0, 512);
+  for (const [at, col] of [[0, "#4f7fc4"], [.36, "#9fc0e6"], [.49, "#eef3f8"], [.5, "#a8957a"], [.56, "#c3ad8c"], [1, "#6e6152"]]) sky.addColorStop(at, col);
+  x.fillStyle = sky; x.fillRect(0, 0, 1024, 512);
+  x.fillStyle = "#2f6a8c"; x.fillRect(520, 252, 330, 12);
+  x.fillStyle = "#8f7a5e"; x.beginPath(); x.moveTo(0, 258);
+  for (let u = 0; u <= 1024; u += 32) x.lineTo(u, u > 500 && u < 870 ? 258 : 246 - 26 * Math.abs(Math.sin(u * .013) * Math.sin(u * .0041 + 1)));
+  x.lineTo(1024, 262); x.lineTo(0, 262); x.fill();
+  const sun = x.createRadialGradient(300, 110, 0, 300, 110, 60); sun.addColorStop(0, "#fff"); sun.addColorStop(.25, "#fff8e6"); sun.addColorStop(1, "rgba(255,248,230,0)");
+  x.fillStyle = sun; x.fillRect(240, 50, 120, 120);
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  env = new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture;
+  return env;
+}
+function carShadow(corners) {
+  const c = Object.assign(document.createElement("canvas"), { width: 260, height: 135 }), x = c.getContext("2d");
+  x.filter = "blur(11px)"; x.fillStyle = "rgba(20,14,8,.55)"; x.beginPath(); x.roundRect(30, 28, 200, 80, 26); x.fill();
+  x.filter = "blur(4px)"; x.fillStyle = "rgba(10,8,5,.6)";
+  for (const u of [66, 196]) for (const v of [31, 93]) x.fillRect(u - 17, v, 34, 12);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(corners.flat(), 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4 }));
+  m.name = "Auto_Schatten"; return m;
+}
+async function loadModel() {
+  const t = `?t=${Date.now()}`;
+  const info = await (await fetch(DIR + "blender.json" + t)).json();
+  const buf = await new Response((await fetch(DIR + "blender.bin.z" + t)).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const group = new THREE.Group();
+  for (const p of info.parts) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(buf, p.pos, p.nv * 3), 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, p.idx, p.ni), 1));
+    let material;
+    if (p.nor) {   // the car: lacquer, glass and metal mirror the sky and the sand around them
+      g.setAttribute("color", new THREE.BufferAttribute(new Uint16Array(buf, p.col, p.nv * 3), 3, true));
+      g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(buf, p.nor, p.nv * 3), 3));
+      const glass = p.name === "Auto_Glas";
+      material = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, envMap: surroundings(), envMapIntensity: glass ? 1.6 : 1,
+        roughness: glass ? .03 : p.rough, metalness: glass ? .75 : p.metal, clearcoat: p.coat, clearcoatRoughness: .08 });
+    } else if (p.tex) {   // heap 1 from the video: photo texture, light and shade are already in the pictures
+      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(buf, p.uv, p.nv * 2), 2));
+      const map = new THREE.TextureLoader().load(DIR + p.tex + t); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+      material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
+    } else if (p.map) {   // aerial photo ground: same picture as the terrain
+      g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(buf, p.uv, p.nv * 2), 2));
+      material = terrain.getObjectByName(p.map).material;
+    } else {
+      g.setAttribute("color", new THREE.BufferAttribute(new Uint16Array(buf, p.col, p.nv * 3), 3, true));
+      const smooth = /^(Boden|Haufen_1$|Haufen_2_Steine_Kern)/.test(p.name);
+      if (smooth) g.computeVertexNormals();
+      material = p.name === "Steinweg_Boden" ? new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })   // unlit, like the splats around it
+        : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !smooth, side: THREE.DoubleSide });
+    }
+    const m = new THREE.Mesh(g, material); m.name = p.name; group.add(m);
+  }
+  if (info.shadow) group.add(carShadow(info.shadow));
+  modelBase = info.base;
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-0.64, 0.73, 0.25);
+  scene.add(sun, new THREE.HemisphereLight(0xcfdcf5, 0x8a7d6c, 1.7), group);   // lights touch only the model
+  return group;
+}
+const boxOf = name => name.startsWith("Fundament") ? "c-terrain" : name.startsWith("Hotel") ? "c-hotel" : name.startsWith("Auto") ? "c-auto" : name.endsWith("_Hang") ? "c-hang" : name === "Buesche" ? "c-busch" : /^Haufen_2($|_Kern|_Rand)/.test(name) ? null : name === "Schotter" ? "c-gipfel" : name.startsWith("Steinweg") ? "c-weg" : name.startsWith("Haufen_Huf") ? "c-huf" : name.startsWith("Haufen") ? "c-haufen" : "c-breit";
+let loading, edging = null, groundReady;
+const whenGround = new Promise(done => groundReady = done);      // ground() needs the grids, loaded further down
+// the modelled foundation (blender/fundament.py) lies 1 m deep: open the plain terrain above it
+function openFoundation() {
+  const mat = terrain.getObjectByName("near").material;
+  mat.onBeforeCompile = sh => {
+    sh.vertexShader = "varying vec2 vXZ;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vXZ = position.xz;");
+    sh.fragmentShader = `varying vec2 vXZ;
+float side(vec2 a, vec2 b) { return (b.x - a.x) * (vXZ.y - a.y) - (b.y - a.y) * (vXZ.x - a.x); }
+` + sh.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
+      vec2 nw = vec2(-36.55, -120.9), ne = vec2(-24.05, -121.7), se = vec2(-22.05, -101.9), sw = vec2(-34.3, -100.05);
+      if (side(nw, ne) > 0.0 && side(ne, se) > 0.0 && side(se, sw) > 0.0 && side(sw, nw) > 0.0) discard;`);
+  };
+  mat.needsUpdate = true;
+}
+// the sand inside the horseshoe lies 23 cm below the surveyed ground: sink terrain, modelled ground and loose stones there
+function sinkHorseshoe() {
+  for (const m of [terrain.getObjectByName("near"), ...model.children]) {
+    if (/^(Haufen|Auto|Hotel|Fundament)/.test(m.name)) continue;
+    const g = m.geometry, p = g.attributes.position;
+    let n = 0;
+    for (let i = 0; i < p.count; i++) {
+      const d = Math.hypot(p.getX(i) - 6.7, p.getZ(i) - 26.5);
+      if (d >= 3.8) continue;
+      const t = Math.min(1, (3.8 - d) / 1.2);
+      p.setY(i, p.getY(i) - 0.27 * t * t * (3 - 2 * t)); n++;
+    }
+    if (n) { p.needsUpdate = true; g.computeBoundingSphere(); }
+  }
+}
+// real gravel on the modelled strip: two tiles cut from the walk video (blender/kies.py), laid over the ground
+// within 20 m of the route, on the slope and around the heaps, with a soft border towards the aerial photo
+// where the gravel lies (whole mountain between the roads, roads left out): data/boden.png, made by blender/boden_maske.py
+let roadUni;
+async function gravel() {
+  const box = await (await fetch(`data/boden.json${ver}`)).json();
+  const mask = await new THREE.TextureLoader().loadAsync(`data/boden.png${ver}&m=2`);
+  mask.flipY = false; mask.needsUpdate = true;
+  const tile = n => new THREE.TextureLoader().load(`data/${n}.jpg${ver}&k=2`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; });
+  const uni = roadUni = { uMask: { value: mask }, uA: { value: tile("kies_a") }, uB: { value: tile("kies_b") }, uNear: { value: terrain.getObjectByName("near").material.map }, uMid: { value: terrain.getObjectByName("mid").material.map }, uBox: { value: new THREE.Vector4(box.x0, box.z0, box.w, box.h) } };
+  // the terrain, the modelled ground with the same aerial photo (they share materials) and the modelled ground of its own
+  const materials = new Set(["near", "mid"].map(n => terrain.getObjectByName(n).material));
+  for (const m of model.children) if (/^(Boden_|Gelaende_)/.test(m.name)) materials.add(m.material);
+  for (const mat of materials) {
+    const before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+    mat.onBeforeCompile = (sh, renderer) => {
+      before.call(mat, sh, renderer);
+      Object.assign(sh.uniforms, uni);
+      sh.vertexShader = "varying vec2 gXZ;\nvarying float gY;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n gXZ = position.xz;\n gY = (modelMatrix * vec4(position, 1.0)).y;");
+      sh.fragmentShader = `uniform sampler2D uMask, uA, uB, uNear, uMid;
+uniform vec4 uBox;
+varying vec2 gXZ;
+varying float gY;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+// each patch of about a metre gets its own offset into the tile, so no grid shows
+vec3 shifted(sampler2D tex, vec2 uv) {
+  float k = noise(uv * 1.3) * 8.0, i = floor(k), f = smoothstep(0.3, 0.7, fract(k));
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  vec3 a = textureGrad(tex, uv + sin(vec2(3.0, 7.0) * i), dx, dy).rgb, b = textureGrad(tex, uv + sin(vec2(3.0, 7.0) * (i + 1.0)), dx, dy).rgb;
+  return mix(a, b, f);
+}
+` + sh.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
+      float w = texture2D(uMask, (gXZ - uBox.xy) / uBox.zw).r, road = texture2D(uMask, (gXZ - uBox.xy) / uBox.zw).g;
+      float strip = texture2D(uMask, (gXZ - uBox.xy) / uBox.zw).b;
+      if (w > 0.001 || road > 0.001) {
+        vec2 nearUv = vec2((gXZ.x + 200.0) / 400.0, 1.0 - (gXZ.y + 200.0) / 400.0), midUv = vec2((gXZ.x + 800.0) / 1600.0, 1.0 - (gXZ.y + 800.0) / 1600.0);
+        vec3 air = linearToOutputTexel(max(abs(gXZ.x), abs(gXZ.y)) < 199.5 ? texture2D(uNear, nearUv) : texture2D(uMid, midUv)).rgb;
+        vec2 turned = mat2(0.8, 0.6, -0.6, 0.8) * gXZ;
+        vec3 g = mix(shifted(uA, gXZ / 2.0), shifted(uB, turned / 2.3), smoothstep(0.35, 0.65, noise(gXZ / 3.0)));
+        // lighter and darker as on the aerial photo; away from the route (no modelled bushes there) its detail shows more
+        float lum = dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1));
+        g *= clamp(pow(lum / 0.55, mix(1.1, 0.3, strip)), mix(0.55, 0.82, strip), 1.12) * (0.9 + 0.2 * noise(gXZ / 7.0));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, g, w);
+        // the further down the mountain, the closer to the colour of the aerial photo (summit 156 m)
+        float fine = dot(shifted(uA, gXZ / 2.0), vec3(0.3, 0.6, 0.1)) / 0.6 - 1.0;
+        gl_FragColor.rgb = mix(air * (1.0 + w * 0.22 * fine), gl_FragColor.rgb, mix(0.2, 1.0, smoothstep(118.0, 156.0, gY)));
+        // on a road: the colour of the aerial photo with only a faint grain
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, air * (1.0 + 0.22 * fine), road);
+      }`);
+    };
+    mat.customProgramCacheKey = () => "kies" + key;
+    mat.needsUpdate = true;
+  }
+}
+// the modelled rocks get the grain of real basalt (cut from a photo), warm grey tones, dust on top, pale lichen
+function rocks() {
+  const grain = new THREE.TextureLoader().load(`data/fels.jpg${ver}`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; });
+  for (const m of model.children) {
+    if (!/^(Steinweg_Reihen$|Haufen_Huf_Rueck$|Haufen_[12](_Rand|_Spitze|_Rueck)?$|Brocken_|Steine_)/.test(m.name)) continue;
+    const mat = m.material = m.material.clone();
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uRock = { value: grain };
+      sh.uniforms.uSand = { value: m.name === "Steinweg_Reihen" ? 1 : 0 };   // the path edging lies in sand: warmer, less contrast
+      sh.vertexShader = "varying vec3 vP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vP = position;");
+      sh.fragmentShader = `uniform sampler2D uRock;
+uniform float uSand;
+varying vec3 vP;
+float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+` + sh.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
+      vec3 n = abs(normalize(cross(dFdx(vP), dFdy(vP))));
+      vec3 k = pow(n, vec3(4.0)); k /= k.x + k.y + k.z;
+      float g = texture2D(uRock, vP.zy * 2.2).r * k.x + texture2D(uRock, vP.xz * 2.2).r * k.y + texture2D(uRock, vP.xy * 2.2).r * k.z;
+      float lum = dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1));
+      vec3 c = mix(gl_FragColor.rgb, vec3(lum) * vec3(1.03, 1.0, 0.95), 0.88) * 1.1;
+      c = mix(c, c * vec3(1.12, 1.01, 0.89), smoothstep(0.62, 0.85, n3(vP * 3.1)));                  // rusty brown
+      c = mix(c, c * vec3(0.72, 0.74, 0.78), smoothstep(0.6, 0.85, n3(vP * 4.3 + 17.0)));           // fresh dark breaks
+      c *= clamp(1.0 + (g - 0.5) * mix(2.1, 1.0, uSand), 0.45, 1.75);
+      c = mix(c, vec3(0.66, 0.60, 0.50), smoothstep(0.62, 0.97, n.y) * smoothstep(0.35, 0.75, n3(vP * 9.0) * 0.6 + g * 0.5) * 0.55);   // dust
+      c = mix(c, vec3(0.80, 0.78, 0.70), smoothstep(0.70, 0.78, n3(vP * 7.0 + 5.0) * 0.7 + n3(vP * 29.0) * 0.3) * 0.6);                // lichen
+      c = mix(c, dot(c, vec3(0.3, 0.6, 0.1)) * vec3(1.09, 1.0, 0.86), uSand * 0.7);
+      gl_FragColor.rgb = c;`);
+    };
+    mat.customProgramCacheKey = () => "fels";
+    mat.needsUpdate = true;
+  }
+}
+// no loose stones and bushes on the roads
+function clearRoads() {
+  for (const m of model.children) {
+    if (!/^(Splitt_|Steine_|Brocken_|Buesche)/.test(m.name)) continue;
+    const before = m.material.onBeforeCompile, key = m.material.customProgramCacheKey(), mat = m.material = m.material.clone();
+    mat.onBeforeCompile = (sh, renderer) => {
+      before(sh, renderer);
+      Object.assign(sh.uniforms, { uRoads: roadUni.uMask, uRoadBox: roadUni.uBox });
+      sh.vertexShader = "varying vec2 vRd;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vRd = position.xz;");
+      sh.fragmentShader = "uniform sampler2D uRoads;\nuniform vec4 uRoadBox;\nvarying vec2 vRd;\n" + sh.fragmentShader.replace("void main() {", "void main() {\n if (texture2D(uRoads, (vRd - uRoadBox.xy) / uRoadBox.zw).g > 0.5) discard;");
+    };
+    mat.customProgramCacheKey = () => "road" + key;
+    mat.needsUpdate = true;
+  }
+}
+// the red hotel roofs of the aerial photo, turned sandy (white roofs stay as they are)
+function sandyRoofs() {
+  const m = model.getObjectByName("Hotel_mid_Dach");
+  if (!m) return;
+  const mat = m.material = new THREE.MeshBasicMaterial({ map: terrain.getObjectByName("mid").material.map, side: THREE.DoubleSide });
+  mat.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
+      float red = smoothstep(0.04, 0.14, gl_FragColor.r - gl_FragColor.g), lum = dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1));
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, (lum + 0.08) * vec3(1.08, 0.98, 0.83), 0.8 * red);`);
+  };
+  mat.customProgramCacheKey = () => "sandy";
+}
+async function showModel() {
+  if (!model && document.querySelector("input.blend:checked")) {
+    $("l-blender").textContent = "lädt …";
+    try { model = await (loading ||= loadModel()); $("l-blender").textContent = ""; }
+    catch (err) { loading = null; console.error(err); $("l-blender").textContent = "Fehler"; return; }
+    off();
+    seaShown(!$("c-pano").checked);
+    openFoundation();
+    const kanten = await import(`./data/neu/kanten.js${ver}&k=2`).catch(err => console.error("kanten", err));   // no gaps at the edges of the modelled ground
+    await kanten?.heben(model, `${ver}&k=2`).catch(err => console.error("kanten", err));
+    sinkHorseshoe();
+    await gravel();
+    rocks();
+    clearRoads();
+    // the look chosen on 29.12.2026: ground, path, bushes, hotel and car (data/neu/); if it fails the earlier look stays
+    try { await (model.userData.neu ||= import(`./data/neu/redesign.js${ver}&r=5`).then(m => m.redesign({ THREE, model, terrain, renderer, uni: roadUni, DIR, mobile, ver }))); }
+    catch (err) { console.error("redesign", err); }
+    kanten?.schuerzen(THREE, model);
+    // the rest of the summit: modelled rubble that fades out at its edges, spread over the whole top (gipfel_modell/verteilen.py)
+    try { await (model.userData.schotter ||= import(`./data/neu/schotter.js${ver}&g=3`).then(m => m.schotter({ THREE, model, camera, dir: DIR + "schotter/", ver: `${ver}&g=3`, mobile }))); }
+    catch (err) { console.error("schotter", err); }
+    // hotel roofs and palm crowns in the colours of the aerial photo (data/neu/farben.js)
+    let krone;
+    try { const f = (await import(`./data/neu/farben.js${ver}&n=3`)).farben({ THREE, terrain }); const d = model.getObjectByName("Hotel_mid_Dach"), p = model.getObjectByName("Hotel_Palmen"); if (d) f.daecher(d); if (p) f.palmen(p); krone = f.krone; }
+    catch (err) { console.error("farben", err); }
+    // around the hotel: parked cars, walls, loungers, scrub (data/neu/anlage.js)
+    try { await whenGround; (await import(`./data/neu/anlage.js${ver}&n=4`)).anlage({ THREE, model, ground, off: +$("off").value, modelBase, mobile, krone }); (await import(`./data/neu/spots.js${ver}&n=3`)).spots({ THREE, model, ground, off: +$("off").value, modelBase, mobile, krone }); }
+    catch (err) { console.error("anlage", err); }
+    // stone edging where the "1" and the horseshoe stood above the ground (data/neu/raender.js)
+    try { edging = await (await import(`./data/neu/raender.js${ver}&n=6`)).raender({ THREE, scene, terrain, model, spots: SINK, ver }); }
+    catch (err) { console.error("raender", err); }
+  }
+  const wide = !mobile && !!model && ($("c-breit").checked || $("c-hang").checked);   // the light model has no ground of its own
+  for (const n of ["near", "mid"]) terrain.getObjectByName(n).visible = !wide;
+  for (const m of model?.children || []) m.visible = !!boxOf(m.name) && $(boxOf(m.name)).checked && (!m.name.startsWith("Gelaende") || $("c-terrain").checked);
+  if (edging) { edging.eins.visible = $("c-eins").checked; edging.huf.visible = $("c-huf").checked; }
+}
+for (const box of document.querySelectorAll("input.blend")) box.onchange = showModel;
+// heap 1 is the modelled one, heap 2 the hand-assembled splats with a modelled back side
+$("c-haufen").onchange = () => { splat("haufen2").visible = $("c-haufen").checked; showModel(); };
+splat("haufen2");
+$("c-huf").onchange = () => { splat("huf").visible = $("c-huf").checked; showModel(); };
+splat("huf");
+showModel();
+
+// ---- ground height, finest grid that covers the point
+const grids = await Promise.all(["near", "mid", "far"].map(async name => ({ ...meta.layers[name], H: new Float32Array(await (await fetch(`data/${name}.bin${ver}`)).arrayBuffer()) })));
+groundReady();
+function ground(x, z) {
+  const L = grids.find(g => x >= g.west && x <= g.west + g.size && -z >= g.south && -z <= g.south + g.size) || grids[2], n = L.n, step = L.size / (n - 1);
+  const c = Math.min(n - 1.001, Math.max(0, (x - L.west) / step)), r = Math.min(n - 1.001, Math.max(0, (z + L.south + L.size) / step));
+  const i = Math.floor(c), j = Math.floor(r), a = c - i, b = r - j, h = (u, v) => L.H[v * n + u];
   return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b - (+$("off").value);
 }
-camera.near = 0.05; camera.rotation.order = "YXZ";
-// a natural angle of view: at most 45 degrees high and 90 degrees wide, also in a very wide window
-function lens() { camera.fov = camera.aspect < 1 ? 68 : Math.min(45, 2 * Math.atan(1 / camera.aspect) * 180 / Math.PI); camera.updateProjectionMatrix(); }
-lens(); addEventListener("resize", () => setTimeout(lens));
-let yaw = 0, pitch = 0;
-function stand(x, z, tx, tz, tilt = -.12) {
-  camera.position.set(x, ground(x, z) + EYE, z); yaw = Math.atan2(-(tx - x), -(tz - z)); pitch = tilt;
-}
-const [h1x, h1z] = meta.spots.haufen1, [h2x, h2z] = meta.spots.haufen2;
-const places = {
-  start:   () => stand(meta.path[0][0], meta.path[0][2], meta.path[14][0], meta.path[14][2], -.2),
-  haufen1: () => stand(h1x + 1, h1z - 7, h1x, h1z, -.08),
-  haufen2: () => stand(h2x + 3.5, h2z + 3.5, h2x, h2z, -.22),
-  mitte:   () => stand((h1x + h2x) / 2, (h1z + h2z) / 2, h1x, h1z, -.05),
-};
-document.querySelectorAll("button[data-go]").forEach(b => b.onclick = () => { places[b.dataset.go](); b.blur(); });
-places[new URLSearchParams(location.search).get("at") || "start"]();
 
-const keys = new Set(), KEYS = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight", "ShiftLeft", "ShiftRight"];
-addEventListener("keydown", e => { if (KEYS.includes(e.code) && !e.metaKey && !e.ctrlKey) { keys.add(e.code); e.preventDefault(); } });
-addEventListener("keyup", e => keys.delete(e.code));
-addEventListener("blur", () => keys.clear());
-let drag = null;
-const el = renderer.domElement; el.style.cursor = "grab";
-el.addEventListener("pointerdown", e => { if (drag) return; drag = [e.clientX, e.clientY, e.pointerId]; el.setPointerCapture(e.pointerId); });
-for (const t of ["pointerup", "pointercancel"]) el.addEventListener(t, e => { if (drag && drag[2] === e.pointerId) drag = null; });
-el.addEventListener("pointermove", e => {
-  if (!drag || drag[2] !== e.pointerId) return;
-  yaw += (e.clientX - drag[0]) * .004; pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY - drag[1]) * .004)); drag = [e.clientX, e.clientY, e.pointerId];
+// ---- route drawn in route.html: a line on the ground and a guided walk
+let route = [], tour = null, roll = 0, gaze = null;
+const res = await fetch(`data/route.json?t=${Date.now()}`, { cache: "no-store" });
+if (res.ok) route = (await res.json()).points || [];
+const legs = route.slice(1).map((p, i) => Math.hypot(p[0] - route[i][0], p[1] - route[i][1]));
+const total = legs.reduce((a, b) => a + b, 0);
+function at(d) {
+  let i = 0;
+  while (i < legs.length - 1 && d > legs[i]) d -= legs[i++];
+  const f = legs[i] ? Math.max(0, Math.min(1, d / legs[i])) : 0, a = route[i], b = route[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+// ---- big stones beside the route (data/steine.js)
+if (total > 0) import(`./data/steine.js?t=${Date.now()}`).then(m => {
+  const big = m.steine({ THREE, scene, at, total, ground, off: () => +$("off").value });
+  $("off").addEventListener("input", big.settle);
+  window.brocken = big.group;      // for tests
+  $("c-brocken").onchange = () => big.group.visible = $("c-brocken").checked; $("c-brocken").onchange();
+}).catch(e => console.error("Steine:", e));
+// ---- the butterfly of stones between the cairns (data/neu/schmetterling.js)
+import(`./data/neu/schmetterling.js?t=${Date.now()}`).then(async m => {
+  await whenGround;
+  const fly = m.schmetterling({ THREE, scene, ground, off: () => +$("off").value });
+  $("off").addEventListener("input", fly.settle);
+  window.schmetterling = fly;
+}).catch(e => console.error("Schmetterling:", e));
+// ---- bushes and stones over the rest of the hill (data/neu/huegel.js); not in the light model
+if (!mobile) import(`./data/neu/huegel.js?t=${Date.now()}`).then(async m => {
+  await whenGround;
+  const hill = await m.huegel({ THREE, scene, ground, off: () => +$("off").value, ver: `?t=${Date.now()}` });
+  const show = () => { hill.bushes.visible = $("c-busch").checked; hill.stones.visible = $("c-gipfel").checked; };
+  $("c-busch").addEventListener("change", show); $("c-gipfel").addEventListener("change", show); show();
+  $("off").addEventListener("input", hill.settle);
+}).catch(e => console.error("Huegel:", e));
+// where the walk is, for the time-mark page (data/zeitmarken.html)
+// time lapse on the user's stretches of the route (metres from-to): up to 2x, then 4x, then 10x, and back
+const STOLPERN = [[3, 1], [189, 1], [200, 1], [218, .45]];      // metres, strength
+const RAFFER = [[12, 25], [47, 61], [70, 75], [89, 96], [108, 150], [164, 181], [207, 212], [219, 225], [233, 240], [250, 269], [284, 295]];
+const STUFEN = [[0, 1], [.06, 2], [.19, 2], [.25, 4], [.42, 4], [.5, 10], [.85, 10], [1, 1]];      // share of the stretch -> at least this pace
+const schnitte = true;                       // test route: the stretches above are cut out instead of sped up
+const hellAt = m => schnitte ? Math.max(0, ...RAFFER.map(([a, b]) => m < a ? ramp(a - .8, a, m) : m >= b ? 1 - ramp(b, b + .9, m) : 1)) : 0;
+const gangart = (m, tempo) => {
+  const r = !schnitte && RAFFER.find(([a, b]) => m >= a && m < b); if (!r) return tempo;
+  const u = (m - r[0]) / (r[1] - r[0]), i = STUFEN.findIndex(([x]) => u < x), [x0, v0] = STUFEN[i - 1], [x1, v1] = STUFEN[i];
+  return Math.max(tempo, v0 + (v1 - v0) * (u - x0) / (x1 - x0));
+};
+window.tourState = () => ({ seconds: clock, metres: tour, total, film, paused, pace });
+// the walk run through dry, for the time-mark page: when does the head turn away from straight ahead?
+window.blickPlan = (tempo = pace, cuts = schnitte) => {
+  const sim = blicke(), eyes = new THREE.PerspectiveCamera(), target = new THREE.Vector3(), love = pair && $("c-antrag").checked, dt = 1 / 30, out = [], weg = [0];      // weg: metres after every step
+  out.kopf = [];                                    // per step: metres, seconds, walking direction and head turn (degrees, right = +)
+  sim.start(0);
+  for (let m = 0, t = 0; m < total;) {
+    const meeting = love && m > total - MEET; m = Math.min(total, m + 1.35 * (meeting ? Math.min(tempo, total - m < 6 ? 1.2 : 2) : cuts ? tempo : gangart(m, tempo)) * dt); t += dt;
+    const cut = cuts && RAFFER.find(([a, b]) => m >= a && m < b); if (cut) { m = cut[1]; sim.start(m); }
+    const d = Math.min(m, total - .5), [x, z] = at(d), [fx, fz] = at(Math.min(total, d + 3)), [gx, gz] = at(Math.min(total, d + 7));
+    const dx = (fx + gx) / 2 - x, dz = (fz + gz) / 2 - z, l = Math.hypot(dx, dz) || 1, lx = x + dx / l * 5, lz = z + dz / l * 5;
+    eyes.position.set(x, ground(x, z) + 1.8, z); target.set(lx, ground(lx, lz) + 1.15, lz);
+    const ahead = Math.atan2(target.z - eyes.position.z, target.x - eyes.position.x);
+    sim.schritt(dt, m, tempo, eyes, target, 1, null);
+    const off = Math.atan2(target.z - eyes.position.z, target.x - eyes.position.x) - ahead, deg = Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * 180 / Math.PI;
+    const moving = !!sim.aktiv;
+    let s = out.at(-1); if (!s || s.moving !== moving) out.push(s = { moving, t0: t - dt, m0: s ? s.m1 : 0, deg: 0 });
+    s.t1 = t; s.m1 = m; s.deg = Math.max(s.deg, deg); weg.push(m); out.kopf.push([m, t, ahead * 180 / Math.PI, Math.atan2(Math.sin(off), Math.cos(off)) * 180 / Math.PI]);
+  }
+  // seconds <-> metres; not linear inside a segment because of the time lapse
+  out.meter = t => { const i = Math.min(weg.length - 2, Math.max(0, Math.floor(t / dt))); return weg[i] + (weg[i + 1] - weg[i]) * Math.min(1, Math.max(0, t / dt - i)); };
+  out.sek = m => { let i = weg.findIndex(x => x >= m); if (i < 0) i = weg.length - 1; return i ? (i - 1 + (m - weg[i - 1]) / (weg[i] - weg[i - 1] || 1)) * dt : 0; };
+  return out;
+};
+// ---- the proposal at the end of the route (antrag.js): the two appear, then the camera takes over
+let pair = null, film = null;
+antrag(scene, 155.653, (x, z) => ground(x, z)).then(a => { pair = a; const from = Q.get("tour"); if (from !== null) startTour(+from); const T = Q.get("antrag"); if (T !== null) { pair.ground(+$("off").value); pair.full(); tour = total; film = +T; bar(); } }).catch(e => console.error("Antrag:", e));
+const lensNear = n => { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } };
+// A walk can be paused at any moment (button, a touch on the picture, WASD, a view button) and goes on from there.
+const blick = blicke();
+// ---- blinking: two lids over the picture. Now and then on the way (at 1x only), and held shut while the camera slips
+// through a head, so that this is not seen
+const lider = [0, 1].map(i => { const d = document.createElement("div"), edge = i ? "bottom" : "top";
+  d.style.cssText = `position:fixed;left:0;right:0;${edge}:0;height:72%;pointer-events:none;z-index:4;transform:translateY(${i ? 101 : -101}%);background:linear-gradient(to ${i ? "top" : "bottom"}, #0b0503 78%, rgba(11,5,3,0))`;
+  document.body.appendChild(d); return d; });
+let zwinkerAt = 0;
+function zwinkern() {
+  lider.forEach((d, i) => { const off = `translateY(${i ? 101 : -101}%)`;
+    d.animate([{ transform: off }, { transform: "translateY(0)", offset: .36 }, { transform: "translateY(0)", offset: .46 }, { transform: off }], { duration: 300, easing: "ease-in-out" }); });
+  zwinkerAt = clock + 3 + Math.random() * 5; window.zwinker = (window.zwinker || 0) + 1;
+}
+// lids held: 0 open .. 1 shut; kept there as long as it is set
+let zu = 0;
+function lidZu(z) {
+  if (z === zu) return;
+  if (!zu) lider.forEach(d => d.getAnimations().forEach(a => a.cancel()));
+  zu = window.lidzu = z;
+  lider.forEach((d, i) => d.style.transform = `translateY(${(i ? 101 : -101) * (1 - z)}%)`);
+}
+// film seconds: [starts to close, shut, starts to open, open]: waking in her eyes, leaving her, entering him, leaving him
+const BLENDEN = [[-2, -1, .15, .55], [7.35, 7.6, 7.95, 8.25], [8.95, 9.25, 9.8, 10.1], [19.35, 19.6, 20.15, 20.45]];
+const blende = T => Math.max(...BLENDEN.map(([a, b, c, d]) => ramp(a, b, T) * (1 - ramp(c, d, T))));
+let clock = 0, paused = false, meet = 0, back = null, pace = 1, stride = 0, folded = false;
+function bar() {                           // one place decides what the buttons say
+  const on = tour !== null;
+  $("tour").textContent = !on ? "Route abgehen" : paused ? "Route fortsetzen" : "Pause";
+  $("pace").hidden = !on || folded; $("pace-open").hidden = !on || !folded;
+  $("pace-stop").textContent = paused ? "▶ Weiter" : "⏸ Pause";
+  $("pace-open").textContent = (paused ? "⏸" : "▶") + " Route ▴";
+}
+function endTour() {                       // only pauses: the place on the route is kept
+  if (tour === null || paused) return;
+  paused = true; lidZu(0); document.body.classList.remove("film"); camera.up.set(0, 1, 0); bar();
+}
+function resume() {
+  paused = false; yawFix = null;
+  back = { t: 0, pos: camera.position.clone(), look: controls.target.clone() };      // glide back onto the route
+  const [x, z] = at(Math.min(tour, total)); if (film === null && Math.hypot(back.pos.x - x, back.pos.z - z) > 40) back = null;      // too far off: jump
+  bar();
+}
+function finishTour() { lidZu(0); plan = null; tour = null; film = null; paused = false; document.body.classList.remove("film"); lensNear(.2); camera.up.set(0, 1, 0); bar(); }
+function startTour(from = 0) { lidZu(0); if (from === 0) plan = null; clock = 0; zwinkerAt = 2.5; pair?.reset(); tour = from; film = null; paused = false; meet = 0; gaze = null; back = null; blick.start(from); lensNear(.2); bar(); }
+// walking speed: 1x = 1.35 m/s; the bar at the bottom changes it while walking
+for (const b of $("pace").querySelectorAll("button[data-pace]")) b.onclick = () => {
+  pace = +b.dataset.pace;
+  for (const o of $("pace").querySelectorAll("button[data-pace]")) o.setAttribute("aria-pressed", o === b);
+};
+const toggle = () => tour === null ? startTour() : paused ? resume() : endTour();
+// ---- time line of the walk and the film; drag it to go forwards or back
+let plan = null, planKey = "", zieht = false;
+const uhr = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+const filmLang = () => pair && $("c-antrag").checked ? pair.END : 0;
+function zeitstrahl() {
+  $("hell").style.opacity = tour !== null && film === null ? hellAt(tour) : 0;
+  const on = tour !== null && total > 0; $("leiste").hidden = !on; if (!on) return;
+  const key = `${schnitte}`; if (!plan || planKey !== key) { plan = window.blickPlan(1, schnitte); planKey = key; }
+  const T = plan.at(-1).t1, len = T + filmLang(), t = film === null ? plan.sek(tour) : T + film;
+  $("l-zeit").max = len.toFixed(1); if (!zieht) $("l-zeit").value = t;
+  $("l-text").textContent = `${uhr(zieht ? +$("l-zeit").value : t)} / ${uhr(len)}`; $("l-play").textContent = paused ? "▶" : "⏸";
+}
+function spulen(t) {
+  if (tour === null || !plan) return;
+  const T = plan.at(-1).t1, held = paused, love = filmLang() > 0;
+  if (t < T || !love) {
+    const m = plan.meter(Math.min(t, T));
+    paused = held; springe(m);
+    if (love && m > total - MEET) { pair.ground(+$("off").value); pair.full(); meet = 2; }
+  } else {
+    if (film === null) { startTour(total - .01); pair.ground(+$("off").value); pair.full(); }
+    tour = total; meet = 2; film = Math.min(pair.END - .05, t - T); zwinkerAt = clock + 2; back = null;
+    paused = false; follow(0); controls.update();
+    if (held) endTour();
+  }
+}
+$("l-zeit").addEventListener("input", () => { zieht = true; spulen(+$("l-zeit").value); });
+$("l-zeit").addEventListener("change", () => zieht = false);
+$("l-play").onclick = toggle;
+$("pace-stop").onclick = toggle;
+$("pace-new").onclick = () => startTour();
+$("pace-min").onclick = () => { folded = true; bar(); };
+// jump along the route, forwards or back; a paused walk stays paused at the new place
+window.springe = metres => {
+  if (!(total > 0)) return;
+  const held = tour === null || paused, m = Math.min(total - 1, Math.max(0, metres));
+  document.body.classList.remove("film"); camera.up.set(0, 1, 0); startTour(m);
+  if (held) { follow(0); controls.update(); endTour(); }
+};
+for (const b of $("pace").querySelectorAll("button[data-hop]")) b.onclick = () => springe((tour ?? 0) + +b.dataset.hop);
+$("pace-open").onclick = () => { folded = false; bar(); };
+if (total > 0) {
+  $("tour").hidden = false;
+  $("tour").onclick = toggle;
+  renderer.domElement.addEventListener("pointerdown", endTour);
+  renderer.domElement.addEventListener("wheel", endTour, { passive: true });
+}
+
+// ---- where the walker looks: only the marks in data/blicke.js
+function follow(dt) {
+  if (pair?.visible) pair.heads(camera);
+  if (tour === null || paused) return;
+  clock += dt;
+  if (film === null && gangart(tour, pace) > 1) zwinkerAt = Math.max(zwinkerAt, clock + 2);      // none while time is sped up
+  if (!hellAt(tour) && clock >= zwinkerAt && (film === null ? !(pair?.visible && total - tour < 4) : film > 1.5 && film < 7 || film > 11 && film < 18.5 && !(film > 15.8 && film < 18.2))) zwinkern();
+  const love = pair && $("c-antrag").checked;
+  if (film !== null) {                     // the camera belongs to the film now (?antrag=seconds holds one picture)
+    document.body.classList.add("film");
+    if (!Q.has("antrag")) film = Math.min(pair.END, film + dt);
+    lidZu(blende(film));
+    const [p, t] = pair.shot(film);
+    camera.position.copy(p); controls.target.copy(t); gaze = null; roll = 0;
+    if (back) glide(dt);
+    pair.heads(camera); lensNear(film < 21.8 ? .06 : .2);
+    if (film >= pair.END) finishTour();
+    return;
+  }
+  const cut = schnitte && RAFFER.find(([a, b]) => tour >= a && tour < b);
+  if (cut) { tour = cut[1]; gaze = null; back = null; blick.start(tour); }
+  const meeting = love && tour > total - MEET;
+  const speed = meeting ? Math.min(pace, total - tour < 6 ? 1.2 : 2) : gangart(tour, pace);   // slow down to watch them appear
+  if (meeting) { meet += dt; pair.ground(+$("off").value); if (meet > 1) pair.appear(dt); }   // one second after reaching the spot
+  const tourVor = tour; tour = Math.min(total, tour + 1.35 * speed * dt);
+  stride += dt * 1.9 * Math.min(1.5, speed);                     // steps per second stay human when going fast
+  const d = Math.min(tour, total - (love ? .02 : .5));
+  // eyes at 1.80 m; the ground is averaged a little so the view does not jerk over every bump
+  const [x, z] = at(d), y = [-.6, -.3, 0, .3, .6].reduce((sum, o) => sum + ground(...at(Math.min(total, Math.max(0, d + o)))), 0) / 5 + 1.8;
+  // head movement: up and down with every step (0.72 m), side to side and a slight tilt with every second one
+  const step = Math.PI * stride, soft = 1 / Math.sqrt(speed), up = .045 * soft * (Math.abs(Math.sin(step)) - .64), side = .028 * soft * Math.sin(step);
+  roll = .006 * soft * Math.sin(step);
+  const [fx, fz] = at(Math.min(total, d + 3)), [gx, gz] = at(Math.min(total, d + 7));
+  const dx = (fx + gx) / 2 - x, dz = (fz + gz) / 2 - z, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
+  // climbing over the edge between slope and track (metres of the route): uneven, searching steps
+  const stufe = STOLPERN.find(([c]) => Math.abs(d - c) < 1.8), u = stufe ? (d - stufe[0]) / 1.8 : 0, holpern = stufe ? stufe[1] * Math.cos(u * Math.PI / 2) ** 2 : 0;
+  const quer = side + .14 * holpern * Math.sin(u * 7 + 1);
+  camera.position.set(x - uz * quer, y + up + holpern * (-.17 * Math.sin(u * 8) + .08 * Math.sin(u * 17)), z + ux * quer);
+  roll += holpern * (.055 * Math.sin(u * 9) + .025 * Math.sin(u * 19));
+  const look = new THREE.Vector3(x + ux * 5, ground(x + ux * 5, z + uz * 5) + 1.15 + up * .5, z + uz * 5);
+  if (!gaze || gaze.distanceTo(look) > 15) gaze = look.clone(); else gaze.lerp(look, 1 - Math.exp(-3 * Math.sqrt(speed) * dt));   // the head turns softly
+  controls.target.copy(gaze);
+  controls.target.y -= .9 * ramp(100, 104, d) * (1 - ramp(108, 111, d));      // here the head goes down 10 degrees further
+  let frei = 1;
+  if (meeting) {                           // the last metres lead straight into her, from behind
+    const w = 1 - Math.min(1, Math.max(0, (total - tour - 1) / 4)), k = w * w * (3 - 2 * w);
+    const [her, him] = pair.firstEye(), ahead = him.clone().sub(her).setY(0).normalize();
+    camera.position.lerp(her.clone().addScaledVector(ahead, -(total - tour)), k);
+    controls.target.lerp(him, k); roll *= 1 - k; frei = 1 - k;
+    pair.heads(camera); lensNear(total - tour < 3 ? .06 : .2);
+  }
+  blick.schritt(dt, tour, pace, camera, controls.target, frei, meeting ? pair.firstEye()[0].clone().add(pair.firstEye()[1]).multiplyScalar(.5) : null);
+  controls.target.y -= holpern * (1.15 + .35 * Math.sin(u * 11));      // the eyes go down to where the feet go
+  if (back) glide(dt);
+  lidZu(love ? 1 - ramp(.95, 1.35, total - tour) : 0);      // shut before the lens reaches the back of her head, until it looks out of her eyes
+  if (tour >= total) { if (love) { pair.full(); film = 0; } else finishTour(); }
+}
+
+function glide(dt) {                         // after a pause the eye comes back softly
+  back.t += dt / 1.1;
+  const k = ramp(0, 1, back.t);
+  camera.position.lerpVectors(back.pos, camera.position.clone(), k); controls.target.lerpVectors(back.look, controls.target.clone(), k);
+  if (back.t >= 1) back = null;
+}
+
+// ---- WASD: move over the ground in viewing direction, Shift = fast; height above ground stays
+const keys = new Set();
+addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/^(Key[WASD]|Shift(Left|Right))$/.test(e.code)) keys.add(e.code);
 });
-// thumb stick: how far it is pushed sets the walking speed
-const stick = $("stick"), knob = $("knob"), thumb = { x: 0, y: 0, id: null };
-function push(e) {
-  const r = stick.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45;
-  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
-  thumb.x = x; thumb.y = y; knob.style.transform = `translate(${x * 40}px,${y * 40}px)`;
-}
-stick.addEventListener("pointerdown", e => { thumb.id = e.pointerId; stick.setPointerCapture(e.pointerId); push(e); });
-stick.addEventListener("pointermove", e => { if (thumb.id === e.pointerId) push(e); });
-for (const t of ["pointerup", "pointercancel"]) stick.addEventListener(t, e => { if (thumb.id === e.pointerId) { thumb.id = null; thumb.x = thumb.y = 0; knob.style.transform = ""; } });
-const down = (...c) => c.some(k => keys.has(k));
-function walk(dt) {
-  const ahead = down("KeyW", "ArrowUp") - down("KeyS", "ArrowDown") - thumb.y, side = down("KeyD", "ArrowRight") - down("KeyA", "ArrowLeft") + thumb.x;
-  const speed = (down("ShiftLeft", "ShiftRight") ? 6 : 2) * dt / Math.max(1, Math.hypot(ahead, side));
+addEventListener("keyup", e => { if (e.key === "Meta") keys.clear(); else keys.delete(e.code); });
+addEventListener("blur", () => keys.clear());
+const fwd = new THREE.Vector3(), step = new THREE.Vector3();
+function move(dt) {
+  const f = keys.has("KeyW") - keys.has("KeyS") - thumb.y, r = keys.has("KeyD") - keys.has("KeyA") + thumb.x;
+  if (!f && !r) return;
+  endTour();
+  camera.getWorldDirection(fwd); fwd.y = 0;
+  if (fwd.lengthSq() < 1e-6) fwd.set(0, 1, 0).applyQuaternion(camera.quaternion).setY(0);   // looking straight down
+  fwd.normalize();
+  const speed = (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 30 : 6) * (keys.size ? 1 : Math.min(1, Math.hypot(thumb.x, thumb.y)));   // metres per second
+  step.set(fwd.x * f - fwd.z * r, 0, fwd.z * f + fwd.x * r).setLength(speed * dt);
   const p = camera.position;
-  p.x += (-Math.sin(yaw) * ahead + Math.cos(yaw) * side) * speed; p.z += (-Math.cos(yaw) * ahead - Math.sin(yaw) * side) * speed;
-  p.x = Math.max(-195, Math.min(195, p.x)); p.z = Math.max(-195, Math.min(195, p.z));
-  p.y += (ground(p.x, p.z) + EYE - p.y) * Math.min(1, dt * 8);   // smooth over steps in the ground
-  camera.rotation.set(pitch, yaw, 0);
+  step.y = ground(p.x + step.x, p.z + step.z) - ground(p.x, p.z);
+  camera.position.add(step); controls.target.add(step);
 }
-addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// ---- phones: thumb stick (how far it is pushed sets the speed) and the menu button
+const thumb = { x: 0, y: 0, id: null };
+function push(e) {
+  const r = $("stick").getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45;
+  const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+  thumb.x = x; thumb.y = y; $("knob").style.transform = `translate(${x * 34}px, ${y * 34}px)`;
+}
+$("stick").addEventListener("pointerdown", e => { thumb.id = e.pointerId; $("stick").setPointerCapture(e.pointerId); push(e); });
+$("stick").addEventListener("pointermove", e => { if (e.pointerId === thumb.id) push(e); });
+for (const t of ["pointerup", "pointercancel"]) $("stick").addEventListener(t, e => { if (e.pointerId !== thumb.id) return; thumb.id = null; thumb.x = thumb.y = 0; $("knob").style.transform = ""; });
+const fold = open => { document.body.classList.toggle("open", open); $("menu").textContent = open ? "✕" : "☰"; };
+const small = () => document.body.classList.contains("small");
+const knopf = () => $("menu").textContent = (small() ? document.body.classList.contains("open") : !document.body.classList.contains("weg")) ? "✕" : "☰";
+const gui = () => { if (small()) return fold(!document.body.classList.contains("open")); document.body.classList.toggle("weg"); knopf(); };
+$("menu").onclick = gui; knopf(); addEventListener("resize", () => setTimeout(knopf));
+addEventListener("keydown", e => { if (e.code === "KeyH" && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(e.target.tagName)) gui(); });
+renderer.domElement.addEventListener("pointerdown", () => fold(false));
+$("panel").addEventListener("click", e => { if (e.target.closest("button")) fold(false); });
+// upright screens see less to the sides: open the angle
+const lens = () => { camera.fov = camera.aspect < 1 ? 74 : 60; camera.updateProjectionMatrix(); };
+
+// ---- phones: the view follows the way the phone is held; a finger drag still turns around
+let yawFix = null, swipe = null;
+const Y = new THREE.Vector3(0, 1, 0), spin = new THREE.Quaternion();
+const gyro = tilt($("tilt"), on => {
+  yawFix = null; swipe = null; controls.enabled = !on;
+  if (!on) { camera.up.set(0, 1, 0); controls.update(); }
+});
+renderer.domElement.addEventListener("pointerdown", e => swipe = { id: e.pointerId, x: e.clientX });
+renderer.domElement.addEventListener("pointermove", e => { if (!gyro.on || yawFix === null || swipe?.id !== e.pointerId) return; yawFix += (e.clientX - swipe.x) * .005; swipe.x = e.clientX; });
+function lean() {
+  if (!gyro.ready) return;
+  if (yawFix === null) yawFix = heading(camera.quaternion) - heading(gyro.q);   // start in the direction one was looking
+  camera.quaternion.copy(spin.setFromAxisAngle(Y, yawFix)).multiply(gyro.q);
+  controls.target.set(0, 0, -10).applyQuaternion(camera.quaternion).add(camera.position);
+}
+
+// ---- views, relative to the conical cairn
+const along = (i) => new THREE.Vector3(...meta.path[Math.round(i * (meta.path.length - 1))]);
+const views = {
+  mitte:  () => { const [x, z] = at(total), [bx, bz] = at(total - 5); return [new THREE.Vector3(bx, ground(bx, bz) + 1.9, bz), new THREE.Vector3(x, ground(x, z) + 1.0, z)]; },      // where she was asked: the end of the route
+  start:  () => { const p = new THREE.Vector3(...meta.ansicht.pos); return [p, p.clone().addScaledVector(new THREE.Vector3(...meta.ansicht.dir), 34)]; },
+  haufen: () => [new THREE.Vector3(cx + 1.6, cy + .7, cz - 8.9), new THREE.Vector3(cx, cy - .3, cz)],
+  haufen2: () => { const [x, z] = meta.spots.haufen2; return [new THREE.Vector3(x + 6, cy + 3, z + 6), new THREE.Vector3(x, cy - .5, z)]; },
+  huf:    () => [new THREE.Vector3(7.3, 152.8, 30.4), new THREE.Vector3(6.7, 151, 26)],
+  eins:   () => { const [x, z] = meta.spots.eins; return [new THREE.Vector3(x, cy - 2.5, z + 3), new THREE.Vector3(x, cy - 8.4, z)]; },
+  weg:    () => [new THREE.Vector3(cx - 2, cy + 9, cz + 2), new THREE.Vector3(cx - 4, cy - 1, cz - 22)],
+  ueber:  () => [new THREE.Vector3(cx + 110, cy + 70, cz + 120), new THREE.Vector3(cx, cy - 8, cz - 10)],
+  auto:   () => [new THREE.Vector3(99, ground(99, -277) + 3, -277), new THREE.Vector3(91.9, ground(91.9, -280.48) + .8, -280.48)],
+  oben:   () => [new THREE.Vector3(cx, cy + 110, cz - 12), new THREE.Vector3(cx, cy, cz - 13)],
+};
+function go(name) { const [p, t] = views[name](); camera.position.copy(p); controls.target.copy(t); controls.update(); yawFix = null; }
+document.querySelectorAll("button[data-view]").forEach(b => b.onclick = () => {
+  endTour(); go(b.dataset.view);
+  if (b.dataset.view === "auto" && !$("c-auto").checked) $("c-auto").click();
+});
+go(new URLSearchParams(location.search).get("view") || "start");
+const cam = new URLSearchParams(location.search).get("cam");   // ?cam=x,y,z,tx,ty,tz  (test views)
+if (cam) { const v = cam.split(",").map(Number); camera.position.set(...v.slice(0, 3)); controls.target.set(...v.slice(3)); controls.update(); }
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+renderer.domElement.addEventListener("dblclick", e => {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(terrain.children)[0];
+  if (hit) controls.target.copy(hit.point);
+});
+localStorage.removeItem("schnitt5");      // the marking balls (Shift+click) are no longer used
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight); document.body.classList.toggle("small", phone || innerWidth < 700); lens(); });
+lens();
+// ---- the rendered film of the proposal: the upright version while the screen is upright
+const kino = $("kino"), video = $("kino-video"), upright = matchMedia("(orientation: portrait)");
+const clip = () => `data/antrag${upright.matches ? "_hoch" : ""}.mp4?v=${clipVersion}`;
+let clipVersion = 0;
+fetch("data/antrag.mp4", { method: "HEAD", cache: "no-store" }).then(r => { if (!r.ok) return; clipVersion = Date.parse(r.headers.get("Last-Modified")) || 1; $("video").hidden = false; });
+$("video").onclick = () => { endTour(); kino.hidden = false; video.src = clip(); video.play().catch(() => {}); };
+$("kino-zu").onclick = () => { video.pause(); video.removeAttribute("src"); video.load(); kino.hidden = true; };
+upright.addEventListener("change", () => {             // phone turned: the other version, at the same moment
+  if (kino.hidden) return;
+  const at = video.currentTime, held = video.paused;
+  video.src = clip();
+  video.addEventListener("loadedmetadata", () => { video.currentTime = at; if (!held) video.play().catch(() => {}); }, { once: true });
+});
 let last = performance.now();
-renderer.setAnimationLoop(() => { const now = performance.now(); walk(Math.min(.1, (now - last) / 1000)); last = now; renderer.render(scene, camera); });
-window.walker = { camera, ground };
-Promise.all(loading).then(() => $("load").remove()).catch(() => $("load").textContent = "Laden fehlgeschlagen");
-window.ready = true;
+renderer.setAnimationLoop(() => { const now = performance.now(); const dt = Math.min(.1, (now - last) / 1000); last = now; follow(dt); zeitstrahl(); move(dt); if (gyro.on && (film === null || paused)) lean(); else { controls.update(); if (tour !== null && !paused) camera.rotateZ(roll); } renderer.render(scene, camera); });
+window.sicht = (p, t) => { camera.position.set(...p); controls.target.set(...t); controls.update(); return ground(t[0], t[2]); };   // for tests
+window.ready = true; window.blick = () => { const v = camera.getWorldDirection(new THREE.Vector3()), p = camera.position; return [Math.round(Math.atan2(v.x, -v.z) * 57.3), Math.round(Math.asin(v.y) * 57.3), +p.x.toFixed(1), +p.z.toFixed(1)]; };   // for testing: heading, pitch, place
 </script>
 </body>
 </html>

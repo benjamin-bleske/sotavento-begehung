@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Montañeta de los Verodes – Schneekugel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#14161b;font:14px/1.4 -apple-system,system-ui,sans-serif;color:#eee}
+  canvas{display:block;touch-action:none}
+  .bar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:8px;white-space:nowrap}
+  .bar button,#back{border:1px solid rgba(255,255,255,.3);border-radius:20px;background:rgba(20,22,28,.6);color:#fff;padding:8px 14px;cursor:pointer;font:inherit;text-decoration:none}
+  .bar button[aria-pressed=true]{background:#fff;color:#111}
+  #back{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
+  #load{position:fixed;left:50%;top:14px;transform:translateX(-50%);opacity:.8}
+  #src{position:fixed;right:8px;bottom:4px;pointer-events:none;font-size:10px;opacity:.55;max-width:60%;text-align:right}
+  @media (max-width:600px){#src{top:max(62px,env(safe-area-inset-top));bottom:auto;max-width:90%}}
+  body.shot .bar, body.shot #back, body.shot #load{display:none}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<a id="back" href="./">← Zur Karte</a>
+<div id="load">Lädt …</div>
+<div class="bar"><button id="spin" aria-pressed="true">Drehen</button><button id="tilt" aria-pressed="false" hidden>Neigen</button></div>
+<div id="src">Gelände © IGN (CC BY 4.0) · Luftbild © GRAFCAN, Gobierno de Canarias</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { tilt, heading } from "./kippen.js";
+
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+// a 5 cm miniature with the couple in the middle, built to be printable (antrag_web/figur.py, units mm)
+const mobile = q.has("m") ? q.get("m") !== "0" : matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 900;
+if (q.has("shot")) document.body.classList.add("shot");
+
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: q.has("shot") });
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia("(pointer: coarse)").matches ? 1.25 : 1.5));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 20000);
+const world = new THREE.Group(); scene.add(world);
+
+const meta = await (await fetch("data/meta.json", { cache: "no-store" })).json(), ver = `?v=${meta.version}`;
+
+// ---- the miniature: one small world in millimetres
+async function miniature() {
+  const info = await (await fetch("data/figur.json" + ver + "&t=" + Date.now())).json(), buf = await (await fetch("data/figur.bin" + ver + "&t=" + Date.now())).arrayBuffer();
+  for (const p of info.parts) {
+    const g = new THREE.BufferGeometry(), c8 = new Uint8Array(buf, p.col[0], p.col[1]), col = new Float32Array(c8.length), c = new THREE.Color();
+    for (let i = 0; i < c8.length; i += 3) c.setRGB(c8[i] / 255, c8[i + 1] / 255, c8[i + 2] / 255, THREE.SRGBColorSpace).toArray(col, i);
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(buf, p.pos[0], p.pos[1]), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf, p.idx[0], p.idx[1]), 1));
+    const couple = p.name.startsWith("Paar_"), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: !couple && p.name !== "Boden" });
+    if (couple || p.name === "Boden") g.computeVertexNormals();
+    if (couple) { mat.emissive.set(0x241008); }
+    world.add(new THREE.Mesh(g, mat));
+  }
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.0); sun.position.set(-0.64, 0.73, -0.45);
+  scene.add(sun, new THREE.HemisphereLight(0xdfe9ff, 0x9a8a78, 1.9));
+}
+
+// ---- the globe
+const radius = 31, centre = new THREE.Vector3(0, 14, 0), bottom = -3;      // bottom: where the globe sits on its base
+const neck = Math.sqrt(Math.max(0, radius * radius - (centre.y - bottom) ** 2));
+
+// glass: only light is added (rim glow and two soft window reflections), so nothing inside gets hidden
+const glass = new THREE.Mesh(new THREE.SphereGeometry(radius, 160, 120), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { cut: { value: bottom } },
+  vertexShader: "varying vec3 n; varying vec3 v; varying vec3 w; void main() { w = (modelMatrix * vec4(position, 1.0)).xyz; n = normalize(mat3(viewMatrix) * normal); v = (viewMatrix * vec4(w, 1.0)).xyz; gl_Position = projectionMatrix * vec4(v, 1.0); }",
+  fragmentShader: `uniform float cut; varying vec3 n; varying vec3 v; varying vec3 w;
+    float spot(vec3 r, vec3 dir, vec2 size) { vec3 d = normalize(dir), a = normalize(cross(d, vec3(0.0, 1.0, 0.0))), b = cross(a, d);
+      vec2 q = vec2(dot(r, a), dot(r, b)) / size; return step(0.0, dot(r, d)) * smoothstep(1.0, 0.6, pow(pow(abs(q.x), 4.0) + pow(abs(q.y), 4.0), 0.25)); }
+    void main() {
+      if (w.y < cut) discard;
+      vec3 N = normalize(n), V = normalize(-v), r = reflect(-V, N);
+      float fres = pow(1.0 - abs(dot(N, V)), 3.0);
+      vec3 c = vec3(0.55, 0.68, 0.85) * fres * 0.75;
+      c += vec3(1.0, 0.97, 0.92) * spot(r, vec3(-0.6, 0.55, 0.55), vec2(0.13, 0.30)) * 0.22;
+      c += vec3(0.85, 0.9, 1.0) * spot(r, vec3(0.75, 0.2, 0.45), vec2(0.05, 0.36)) * 0.12;
+      c += vec3(1.0) * pow(max(dot(r, normalize(vec3(-0.45, 0.62, 0.65))), 0.0), 900.0) * 0.8;
+      gl_FragColor = vec4(c, 1.0);
+    }` }));
+glass.position.copy(centre); glass.renderOrder = 20; scene.add(glass);
+
+// ---- base: turned wood with a brass ring and an engraved plate
+function canvasTex(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+const wood = canvasTex(1024, 256, (g, w, h) => {
+  g.fillStyle = "#3b2416"; g.fillRect(0, 0, w, h);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 900; i++) { g.strokeStyle = `rgba(${rnd() > 0.5 ? "255,200,140" : "0,0,0"},${0.03 + rnd() * 0.09})`; g.lineWidth = 0.5 + rnd() * 2.5; const y = rnd() * h; g.beginPath(); g.moveTo(0, y);
+    for (let x = 0; x <= w; x += 64) g.lineTo(x, y + Math.sin(x / 163 + i) * 3); g.stroke(); }
+});
+wood.wrapS = THREE.RepeatWrapping; wood.repeat.set(2, 1);
+const H = radius * 0.34, top = neck * 1.02, outer = Math.max(neck * 1.17, radius * 0.86);
+const profile = [[0, -H], [outer * 0.99, -H], [outer, -H * 0.94], [outer, -H * 0.82], [outer * 0.93, -H * 0.76], [top * 1.04, -H * 0.2], [top * 1.08, -H * 0.12], [top * 1.08, -H * 0.02], [top, 0.02], [neck * 0.985, 0.02]];
+const baseMat = new THREE.MeshPhysicalMaterial({ map: wood, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.25, side: THREE.DoubleSide });
+const base = new THREE.Mesh(new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 160), baseMat);
+base.position.set(0, bottom, 0); scene.add(base);
+const brass = new THREE.MeshStandardMaterial({ color: 0xc9a45c, metalness: 0.9, roughness: 0.28 });
+for (const [r, y, t] of [[top * 1.085, -H * 0.07, radius * 0.012], [outer * 1.002, -H * 0.88, radius * 0.007]]) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r, t, 16, 160), brass); ring.rotation.x = Math.PI / 2; ring.position.set(0, bottom + y, 0); scene.add(ring);
+}
+// environment for the reflections of wood and brass: a dark studio with two soft boxes
+const studio = new THREE.Scene(); studio.background = new THREE.Color(0x30343d);
+for (const [x, y, z, w, h, i] of [[-6, 6, 5, 5, 3, 6], [7, 2, 3, 1.5, 6, 3], [0, 9, -2, 8, 8, 1.5]]) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i * 0.97, i * 0.92), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
+}
+const env = new THREE.PMREMGenerator(renderer).fromScene(studio, 0.03).texture;
+baseMat.envMap = env; brass.envMap = env;
+const lamp = new THREE.DirectionalLight(0xffffff, 0.6); lamp.position.set(-1, 1, 1); scene.add(lamp);
+const plate = canvasTex(1024, 192, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, "#8f7034"); gr.addColorStop(0.45, "#e8cf8e"); gr.addColorStop(1, "#8a6a30");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = "#5a431c"; g.lineWidth = 4; g.strokeRect(12, 12, w - 24, h - 24);
+  g.fillStyle = "#2c2010"; g.textAlign = "center"; g.font = "600 68px Georgia, serif"; g.fillText("Montañeta de los Verodes", w / 2, 92);
+  g.font = "38px Georgia, serif"; g.fillText("Fuerteventura · 29. August 2026", w / 2, 148);
+});
+// curved plate hugging the sloped front of the base; it stays towards the viewer
+const plateArc = 1.0, pr = y => top * 1.04 + (outer * 0.93 - top * 1.04) * (y + H * 0.2) / (-H * 0.56) + radius * 0.004;
+const pg = new THREE.CylinderGeometry(pr(-H * 0.3), pr(-H * 0.66), H * 0.36, 64, 1, true, -plateArc / 2, plateArc);
+const label = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: plate }));
+label.position.set(0, bottom - H * 0.48, 0); scene.add(label);
+
+// soft shadow and the table
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(outer * 2.2, 96), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(512, 512, g => {
+  const gr = g.createRadialGradient(256, 256, 90, 256, 256, 256); gr.addColorStop(0, "rgba(0,0,0,.75)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 512, 512); }) }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, bottom - H - 0.1, 0); scene.add(shadow);
+scene.background = canvasTex(16, 512, g => { const gr = g.createLinearGradient(0, 0, 0, 512);
+  for (const [s, c] of [[0, "#2b303a"], [0.6, "#4a505c"], [0.72, "#23262d"], [1, "#101216"]]) gr.addColorStop(s, c);
+  g.fillStyle = gr; g.fillRect(0, 0, 16, 512); });
+
+// ---- camera: outside the globe, turning slowly
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false; controls.autoRotate = !q.has("shot"); controls.autoRotateSpeed = 0.7;
+controls.maxPolarAngle = 1.5; controls.minPolarAngle = 0.05;
+controls.target.set(0, (centre.y + radius + bottom - H) / 2 - radius * 0.08, 0);
+function frame() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  const half = (centre.y + radius - (bottom - H)) / 2, t = Math.tan(camera.fov * Math.PI / 360);
+  const dist = Math.max(half / t, radius * 1.08 / (t * camera.aspect)) * 1.42;
+  camera.position.sub(controls.target).setLength(dist).add(controls.target);
+  controls.minDistance = radius * 1.6; controls.maxDistance = dist * 1.8; camera.near = radius / 50; camera.far = radius * 80; camera.updateProjectionMatrix();
+}
+const az = +(q.get("az") ?? 195) * Math.PI / 180, el = +(q.get("el") ?? 22) * Math.PI / 180;
+camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).add(controls.target);
+frame(); addEventListener("resize", frame);
+// phones: tilting and turning the phone moves the eye around the globe
+let held = null;
+const gyro = tilt($("tilt"), on => { held = null; if (on && controls.autoRotate) $("spin").click(); });
+$("tilt").hidden = !mobile;
+const eye = new THREE.Spherical(), fw = new THREE.Vector3();
+function lean() {
+  if (!gyro.ready) return;
+  const yaw = heading(gyro.q), pitch = Math.asin(fw.set(0, 0, -1).applyQuaternion(gyro.q).y);
+  if (held) {
+    eye.setFromVector3(camera.position.clone().sub(controls.target));
+    eye.theta += Math.atan2(Math.sin(yaw - held.yaw), Math.cos(yaw - held.yaw));
+    eye.phi = Math.min(controls.maxPolarAngle, Math.max(controls.minPolarAngle, eye.phi + pitch - held.pitch));
+    camera.position.setFromSpherical(eye).add(controls.target);
+  }
+  held = { yaw, pitch };
+}
+$("spin").onclick = () => $("spin").setAttribute("aria-pressed", controls.autoRotate = !controls.autoRotate);
+renderer.setAnimationLoop(() => {
+  if (gyro.on) lean();
+  controls.update();
+  label.rotation.y = Math.atan2(camera.position.x, camera.position.z);
+  renderer.render(scene, camera);
+});
+
+await miniature();
+$("load").hidden = true;
+window.ready = true;
+</script>
+</body>
+</html>
