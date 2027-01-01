@@ -35,6 +35,17 @@ export async function raender({ THREE, scene, terrain, model, spots, ver }) {
     };
   }
   const groups = {}, tint = new THREE.Color();
+  // the grain of real basalt on the stones, so they do not look like smooth clay
+  const grain = new THREE.TextureLoader().load(`data/fels.jpg${ver}`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; });
+  const stoneMat = new THREE.MeshLambertMaterial({ flatShading: true });
+  stoneMat.onBeforeCompile = sh => {
+    sh.uniforms.uRock = { value: grain };
+    sh.vertexShader = "varying vec3 sP;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n sP = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.fragmentShader = "uniform sampler2D uRock;\nvarying vec3 sP;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
+      vec3 k = pow(abs(normalize(cross(dFdx(sP), dFdy(sP)))), vec3(4.0)); k /= k.x + k.y + k.z;
+      float g = texture2D(uRock, sP.zy * 2.6).r * k.x + texture2D(uRock, sP.xz * 2.6).r * k.y + texture2D(uRock, sP.xy * 2.6).r * k.z;
+      gl_FragColor.rgb *= clamp(1.0 + (g - 0.5) * 1.3, 0.6, 1.45);`);
+  };
   for (const [name, list] of Object.entries(cells)) {
     const sink = spots[name] || 0, key = (x, z) => Math.round(x / .15 - .5) + "," + Math.round(z / .15 - .5), has = new Set(list.map(c => key(c[0], c[1])));
     const fine = floor(list, modelled), coarse = floor(list, surveyed), height = (x, z) => Math.max(fine(x, z), coarse(x, z) - .35)      /* never further down than the sunk floor */, stones = [], shades = [];
@@ -65,14 +76,14 @@ export async function raender({ THREE, scene, terrain, model, spots, ver }) {
         m.position.set(px + between(-.08, .08), Math.min(h + r * .45, top - r * .35), pz + between(-.08, .08));
         m.scale.set(r * between(.9, 1.35), r * between(.6, .9), r * between(.9, 1.35)); m.rotation.set(between(-.4, .4), between(0, 6.28), between(-.4, .4));
         m.updateMatrix(); stones.push(m.matrix.clone()); h += r * .9;
-        const t = rnd(); shades.push(name === "eins" ? (t < .2 ? between(.5, .6) : t < .75 ? between(.66, .78) : between(.8, .88)) : t < .45 ? between(.24, .34) : t < .8 ? between(.38, .5) : between(.56, .68));
+        const t = rnd(); shades.push(name === "eins" ? (t < .2 ? between(.5, .6) : t < .75 ? between(.66, .78) : between(.8, .88)) : t < .25 ? between(.46, .54) : t < .75 ? between(.56, .66) : between(.68, .76));      // sandy, like the ground (1.1.2027)
       }
     }
     const group = groups[name] = new THREE.Group(); scene.add(group);
     lumps.forEach((g, i) => {
       const own = stones.map((_, k) => k).filter(k => k % lumps.length === i); if (!own.length) return;
-      const mesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ flatShading: true }), own.length);
-      const warm = name === "eins" ? [1.04, 1, .9] : [1.06, 1, .9];
+      const mesh = new THREE.InstancedMesh(g, stoneMat, own.length);
+      const warm = name === "eins" ? [1.04, 1, .9] : [1.08, 1, .86];
       own.forEach((k, n) => { mesh.setMatrixAt(n, stones[k]); mesh.setColorAt(n, tint.setRGB(...warm.map(f => Math.min(1, shades[k] * f)), THREE.SRGBColorSpace)); });
       group.add(mesh);
     });

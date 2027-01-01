@@ -196,18 +196,21 @@ export async function antrag(scene, base, ground) {
   }
 
   // ---- the film: camera and animation time as a function of show time T
-  const END = 27.5;      // 31.12.: the film ends with the kiss, no look around any more
+  const END = 22.7;      // 1.1.2027: the film ends with the kiss, which has stood for a second by then
   const animTime = T => {   // [show time, animation time]
-    const k = [[0, 0], [.8, 1.5], [7.8, 8.5], [9.8, 9.2], [19.6, 19], [21.8, 21.2], [25.6, 25], [END, 25]]      // 14.6..19.6: the ring is put on her finger, seen by him;
+    const k = [[0, 0], [.8, 1.5], [7.8, 8.5], [9.8, 9.2], [18, 17.4], [19.6, 19.4], [21.7, 22.2], [END, 23.2]]      // 14.6..19.6: the ring is put on her finger, seen by him;
     for (let i = 1; i < k.length; i++) if (T <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (T - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
     return LAST;
   };
   const bez = (a, m, b, u) => a.clone().multiplyScalar((1 - u) * (1 - u)).addScaledVector(m, 2 * u * (1 - u)).addScaledVector(b, u * u);
+  // offsets of the camera are given for a couple standing exactly west-east; they turn with the two
+  const stand = who => V().setFromMatrixPosition(people[who].g.matrix), line = stand("Er").sub(stand("Sie")), turn = Math.atan2(line.y, line.x);      // Blender axes: x east, y north
+  const turned = (x, y, z) => V(x, y, z).applyAxisAngle(V(0, 1, 0), turn);
   let kiss = null;
   function middle() {       // where the two stand while kissing, and the spot to watch from (north, so the sea is behind)
     if (kiss) return kiss;
     pose(LAST); const c = eye("Sie").add(eye("Er")).multiplyScalar(.5);
-    const look = V(c.x, c.y - .28, c.z), from = V(c.x, c.y - .02, c.z - 3.1);
+    const look = V(c.x, c.y - .28, c.z), from = V(c.x, c.y - .02, c.z).add(turned(0, 0, -3.1));
     return kiss = { look, from };
   }
   function shot(T) {
@@ -217,9 +220,9 @@ export async function antrag(scene, base, ground) {
     const herSees = () => him.clone().lerp(ring, sm(5.9, 7.2, t) * .7);
     const hisSees = () => her.clone().add(V(0, -.1, 0)).lerp(ring, .72 * sm(14.0, 15.2, t) * (1 - sm(16.7, 17.8, t)));      // down to her hand and up again
     if (T < 7.8) return [her, herSees()];
-    if (T < 9.8) { const u = sm(7.8, 9.8, T); return [bez(her, her.clone().add(him).multiplyScalar(.5).add(V(0, .2, -1.15)), him, u), herSees().lerp(hisSees(), u)]; }
+    if (T < 9.8) { const u = sm(7.8, 9.8, T); return [bez(her, her.clone().add(him).multiplyScalar(.5).add(turned(0, .2, -1.15)), him, u), herSees().lerp(hisSees(), u)]; }
     if (T < 19.6) return [him, hisSees()];
-    if (T < 21.8) { const u = sm(19.6, 21.8, T); return [bez(him, him.clone().add(V(.5, .25, -1.6)), S, u), hisSees().lerp(C, sm(0, .7, u))]; }
+    if (T < 21.4) { const u = sm(19.6, 21.4, T); return [bez(him, him.clone().add(turned(.5, .25, -1.6)), S, u), hisSees().lerp(C, sm(0, .7, u))]; }
     return [S, C];
   }
 

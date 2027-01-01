@@ -69,7 +69,7 @@
   body.small.zeit:has(#leiste:not([hidden])) #stick{bottom:max(86px,calc(env(safe-area-inset-bottom) + 70px))}
   #leiste button{margin:0;padding:6px 11px;font-size:14px}
   #l-zeit{flex:1;min-width:0;margin:0}
-  #hell{position:fixed;inset:0;z-index:5;background:#d8c2a0;opacity:0;pointer-events:none}
+  #hell{position:fixed;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
@@ -115,7 +115,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { SparkRenderer, SplatMesh } from "./vendor/spark.module.min.js";
 import { tilt, heading } from "./kippen.js";
-import { antrag, MEET } from "./antrag.js?v=11";
+import { antrag, MEET } from "./antrag.js?v=12";
 import { blicke } from "./data/blicke.js?v=6";
 
 const $ = id => document.getElementById(id);
@@ -224,10 +224,11 @@ function fadeToPhoto(mat, zero) {
       float t = degrees(atan(vPos.z, vPos.x)), r = length(vPos.xz), h = vPos.y + uZero;
       float low = 1.0 - smoothstep(38.0, 62.0, h);
       float north = smoothstep(-70.0, -60.0, t) * (1.0 - smoothstep(-14.0, -6.0, t)) * smoothstep(860.0, 960.0, r) * low;
-      // the flat resort far in the north-east stays in the terrain, only softened so it does not stand out
+      // the flat resort far in the north-east: softened and almost see-through, so the picture behind shows (1.1.2027)
       #ifdef USE_MAP
       if (uPhoto * north > 0.01) gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(texture2D(map, vMapUv, 6.0)).rgb, 0.85 * north);
-      #endif`);
+      #endif
+      gl_FragColor.a *= 1.0 - 0.75 * uPhoto * north;`);
   };
   mat.needsUpdate = true;
 }
@@ -467,7 +468,7 @@ vec3 shifted(sampler2D tex, vec2 uv) {
 function rocks() {
   const grain = new THREE.TextureLoader().load(`data/fels.jpg${ver}`, t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; });
   for (const m of model.children) {
-    if (!/^(Steinweg_Reihen$|Haufen_Huf_Rueck$|Haufen_[12](_Rand|_Spitze|_Rueck)?$|Brocken_|Steine_)/.test(m.name)) continue;
+    if (!/^(Steinweg_Reihen$|Haufen_Huf_Rueck$|Haufen_[12](_Rand|_Spitze|_Rueck)?$|Haufen1_massiv$|Brocken_|Steine_)/.test(m.name)) continue;
     const mat = m.material = m.material.clone();
     mat.onBeforeCompile = sh => {
       sh.uniforms.uRock = { value: grain };
@@ -550,11 +551,14 @@ async function showModel() {
     let krone;
     try { const f = (await import(`./data/neu/farben.js${ver}&n=3`)).farben({ THREE, terrain }); const d = model.getObjectByName("Hotel_mid_Dach"), p = model.getObjectByName("Hotel_Palmen"); if (d) f.daecher(d); if (p) f.palmen(p); krone = f.krone; }
     catch (err) { console.error("farben", err); }
+    // the heaps in sandy colours with an irregular foot (data/neu/natur.js)
+    try { await whenGround; if (!model.userData.natur) { model.userData.natur = true; (await import(`./data/neu/natur.js${ver}&n=1`)).natur({ THREE, scene, model, ground, off: () => +$("off").value }); } }
+    catch (err) { console.error("natur", err); }
     // around the hotel: parked cars, walls, loungers, scrub (data/neu/anlage.js)
     try { await whenGround; (await import(`./data/neu/anlage.js${ver}&n=4`)).anlage({ THREE, model, ground, off: +$("off").value, modelBase, mobile, krone }); (await import(`./data/neu/spots.js${ver}&n=3`)).spots({ THREE, model, ground, off: +$("off").value, modelBase, mobile, krone }); }
     catch (err) { console.error("anlage", err); }
     // stone edging where the "1" and the horseshoe stood above the ground (data/neu/raender.js)
-    try { edging = await (await import(`./data/neu/raender.js${ver}&n=6`)).raender({ THREE, scene, terrain, model, spots: SINK, ver }); }
+    try { edging = await (await import(`./data/neu/raender.js${ver}&n=7`)).raender({ THREE, scene, terrain, model, spots: SINK, ver }); }
     catch (err) { console.error("raender", err); }
   }
   const wide = !mobile && !!model && ($("c-breit").checked || $("c-hang").checked);   // the light model has no ground of its own
@@ -617,7 +621,7 @@ if (!mobile) import(`./data/neu/huegel.js?t=${Date.now()}`).then(async m => {
 // where the walk is, for the time-mark page (data/zeitmarken.html)
 // time lapse on the user's stretches of the route (metres from-to): up to 2x, then 4x, then 10x, and back
 const STOLPERN = [[3, 1], [189, 1], [200, 1], [218, .45]];      // metres, strength
-const RAFFER = [[12, 25], [47, 61], [70, 75], [89, 96], [108, 150], [164, 181], [207, 212], [219, 225], [233, 240], [250, 269], [284, 295]];
+const RAFFER = [[12, 25], [47, 75], [89, 96], [108, 150], [164, 181], [207, 225], [233, 240], [250, 269], [284, 295]];
 const STUFEN = [[0, 1], [.06, 2], [.19, 2], [.25, 4], [.42, 4], [.5, 10], [.85, 10], [1, 1]];      // share of the stretch -> at least this pace
 const schnitte = true;                       // test route: the stretches above are cut out instead of sped up
 const hellAt = m => schnitte ? Math.max(0, ...RAFFER.map(([a, b]) => m < a ? ramp(a - .8, a, m) : m >= b ? 1 - ramp(b, b + .9, m) : 1)) : 0;
@@ -652,7 +656,7 @@ window.blickPlan = (tempo = pace, cuts = schnitte) => {
 };
 // ---- the proposal at the end of the route (antrag.js): the two appear, then the camera takes over
 let pair = null, film = null;
-antrag(scene, 155.653, (x, z) => ground(x, z)).then(a => { pair = a; const from = Q.get("tour"); if (from !== null) startTour(+from); const T = Q.get("antrag"); if (T !== null) { pair.ground(+$("off").value); pair.full(); tour = total; film = +T; bar(); } }).catch(e => console.error("Antrag:", e));
+antrag(scene, 155.653, (x, z) => ground(x, z)).then(a => { pair = window.paar = a; const from = Q.get("tour"); if (from !== null) startTour(+from); const T = Q.get("antrag"); if (T !== null) { pair.ground(+$("off").value); pair.full(); tour = total; film = +T; bar(); } }).catch(e => console.error("Antrag:", e));
 const lensNear = n => { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } };
 // A walk can be paused at any moment (button, a touch on the picture, WASD, a view button) and goes on from there.
 const blick = blicke();
@@ -767,7 +771,7 @@ function follow(dt) {
     const [p, t] = pair.shot(film);
     camera.position.copy(p); controls.target.copy(t); gaze = null; roll = 0;
     if (back) glide(dt);
-    pair.heads(camera); lensNear(film < 21.8 ? .06 : .2);
+    pair.heads(camera); lensNear(film < 21.4 ? .06 : .2);
     if (film >= pair.END) finishTour();
     return;
   }
@@ -854,7 +858,13 @@ const fold = open => { document.body.classList.toggle("open", open); $("menu").t
 const small = () => document.body.classList.contains("small");
 const knopf = () => $("menu").textContent = (small() ? document.body.classList.contains("open") : !document.body.classList.contains("weg")) ? "✕" : "☰";
 const gui = () => { if (small()) return fold(!document.body.classList.contains("open")); document.body.classList.toggle("weg"); knopf(); };
-$("zeit-open").onclick = () => { const open = document.body.classList.toggle("zeit"); $("zeit-open").textContent = open ? "✕" : "⏱"; $("zeit-open").setAttribute("aria-expanded", open); };
+// the timeline folds away by itself 1.5 s after it was last touched
+let zeitUhr = 0;
+const zeitAuf = open => { clearTimeout(zeitUhr); document.body.classList.toggle("zeit", open); $("zeit-open").textContent = open ? "✕" : "⏱"; $("zeit-open").setAttribute("aria-expanded", open); if (open) zeitZu(); };
+const zeitZu = () => { clearTimeout(zeitUhr); zeitUhr = setTimeout(() => zeitAuf(false), 1500); };
+$("zeit-open").onclick = () => zeitAuf(!document.body.classList.contains("zeit"));
+for (const t of ["pointerdown", "pointermove", "input", "keydown"]) $("leiste").addEventListener(t, e => { if (t === "pointermove" && e.buttons === 0 && e.pointerType !== "mouse") return; clearTimeout(zeitUhr); if (t !== "pointerdown") zeitZu(); });
+for (const t of ["pointerup", "pointercancel", "change"]) $("leiste").addEventListener(t, zeitZu);
 $("menu").onclick = gui; knopf(); addEventListener("resize", () => setTimeout(knopf));
 addEventListener("keydown", e => { if (e.code === "KeyH" && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(e.target.tagName)) gui(); });
 renderer.domElement.addEventListener("pointerdown", () => fold(false));

@@ -17,21 +17,32 @@ export function schmetterling({ THREE, scene, ground, off }) {
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const [n, d] of cuts) { const over = v.dot(n) - d; if (over > 0) v.addScaledVector(n, -over); } p.setXYZ(i, v.x, v.y, v.z); }
     g.computeVertexNormals(); g.computeBoundingBox(); return g;
   });
-  const COLOUR = [[86, 80, 74], [128, 115, 98], [206, 196, 178]];
+  // colours as on the photographed heap 2: weathered, dusty, not black (1.1.2027)
+  const COLOUR = [[122, 115, 106], [156, 141, 119], [210, 200, 180]];
+  const grain = new THREE.TextureLoader().load("data/fels.jpg", t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; });
+  const dress = mat => { mat.onBeforeCompile = sh => {            // the grain of real rock, laid on from three sides, sand in the foot
+    sh.uniforms.uRock = { value: grain };
+    sh.vertexShader = "varying vec3 sP;\nvarying float sH;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\n sP = (modelMatrix * vec4(transformed, 1.0)).xyz; sH = position.y;");
+    sh.fragmentShader = "uniform sampler2D uRock;\nvarying vec3 sP;\nvarying float sH;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
+      vec3 k = pow(abs(normalize(cross(dFdx(sP), dFdy(sP)))), vec3(4.0)); k /= k.x + k.y + k.z;
+      float g = texture2D(uRock, sP.zy * 3.1).r * k.x + texture2D(uRock, sP.xz * 3.1).r * k.y + texture2D(uRock, sP.xy * 3.1).r * k.z;
+      gl_FragColor.rgb *= clamp(1.0 + (g - 0.5) * 1.5, 0.55, 1.5);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.64, 0.58, 0.49), 0.55 * (1.0 - smoothstep(-0.55, 0.15, sH)));`);
+  }; return mat; };
   const group = new THREE.Group(); group.name = "Schmetterling"; scene.add(group);
   const stones = STEINE.map(([X, Y, w, h, kind], i) => {
     const u = 340 + X / 2, v = 1000 + (Y + h * .28) / 2;                   // where the stone touches the ground
     const d = EYE * F / (v - HORIZONT), side = d * (u - 600) / F, size = d / F / 2;
     const x = CAM[0] + fwd[0] * d + right[0] * side, z = CAM[1] + fwd[1] * d + right[1] * side;
-    const mesh = new THREE.Mesh(lumps[i % lumps.length], new THREE.MeshLambertMaterial({ flatShading: true }));
+    const mesh = new THREE.Mesh(lumps[i % lumps.length], dress(new THREE.MeshLambertMaterial({ flatShading: true })));
     const shade = between(.86, 1.14); mesh.material.color.setRGB(...COLOUR[kind].map(c => Math.min(1, c * shade / 255)), THREE.SRGBColorSpace);
     const rx = w * size * .58, rz = Math.max(w * .7, h * .6) * size * .58, ry = Math.min(rx, rz) * between(.75, 1);
     mesh.scale.set(rx, ry, rz); mesh.rotation.set(between(-.25, .25), -a + between(-.5, .5), between(-.25, .25));
-    group.add(mesh); return { mesh, x, z, lift: ry * .45 };
+    group.add(mesh); return { mesh, x, z, lift: ry * .18 };      // a little sunk into the sand
   });
   const settle = () => { for (const k of stones) k.mesh.position.set(k.x, ground(k.x, k.z) + k.lift, k.z); };
   const now = stones.reduce((m, k) => [m[0] + k.x / stones.length, m[1] + k.z / stones.length], [0, 0]);
-  for (const k of stones) { k.x += -4.15 - now[0]; k.z += -10.1 - now[1]; }      // as remembered: midway on the line between the cairns
+  for (const k of stones) { k.x += -2.15 - now[0]; k.z += -9.1 - now[1]; }      // 1.1.2027: 1 m to the right and 2 m back towards him
   settle();
   const mid = stones.reduce((m, k) => [m[0] + k.x / stones.length, m[1] + k.z / stones.length], [0, 0]);
   return { group, settle, mid, cam: CAM };
